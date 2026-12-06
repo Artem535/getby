@@ -19,34 +19,52 @@ Item {
         asynchronous: false
     }
 
+    // Light veil so the balcony keeps its colours behind the plan sheet.
     Rectangle {
         anchors.fill: parent
         color: Theme.ink
-        opacity: 0.58
+        opacity: 0.22
     }
 
-    Rectangle {
+    // The plan is a sheet clipped to the balcony wall.
+    PixelPanel {
         id: card
         x: 12
-        y: root.active ? 48 : 86
+        y: root.active ? 46 : 78
         width: parent.width - 24
         height: cardColumn.height + 28
+        depth: 4
         opacity: root.active ? 1 : 0
 
         Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        color: Theme.surface
-        border.color: Theme.border
-        border.width: 3
-        radius: Theme.radius
+
+        // Binder clip holding the sheet.
+        Rectangle {
+            x: (parent.width - width) / 2
+            y: -2
+            width: 46
+            height: 14
+            color: Theme.paperEdge
+            border.color: Theme.ink
+            border.width: 2
+
+            Rectangle {
+                x: 6
+                y: 3
+                width: parent.width - 12
+                height: 2
+                color: Theme.muted
+            }
+        }
 
         Column {
             id: cardColumn
-            x: 14
-            y: 14
-            width: parent.width - 28
-            spacing: 10
+            x: 10
+            y: 10
+            width: parent.width - 20
+            spacing: 8
 
             Row {
                 width: parent.width
@@ -54,7 +72,7 @@ Item {
 
                 Text {
                     text: "БАРСИК ПРЕДЛАГАЕТ"
-                    color: Theme.border
+                    color: Theme.muted
                     font.family: Theme.fontBody
                     font.pixelSize: 10
                     font.weight: Font.ExtraBold
@@ -83,7 +101,7 @@ Item {
                         : root.alt ? "Сырники с вареньем" : "Паста с кабачком и сыром"
                 color: Theme.ink
                 font.family: Theme.fontBody
-                font.pixelSize: 22
+                font.pixelSize: 20
                 font.weight: Font.ExtraBold
                 wrapMode: Text.WordWrap
             }
@@ -96,30 +114,29 @@ Item {
                       : "Из холодильника: кабачок, сыр и полпачки пасты. Кот проверил."
                 color: Theme.ink
                 font.family: Theme.fontBody
-                font.pixelSize: 14
+                font.pixelSize: 13
                 font.weight: Font.DemiBold
                 wrapMode: Text.WordWrap
             }
 
             Rectangle {
                 width: parent.width
-                height: buyColumn.height + 20
+                height: buyColumn.height + 18
                 visible: root.mode === "normal"
                 color: Theme.background
                 border.color: Theme.border
                 border.width: 2
-                radius: Theme.radius
 
                 Column {
                     id: buyColumn
-                    x: 10
-                    y: 10
-                    width: parent.width - 20
-                    spacing: 2
+                    x: 9
+                    y: 9
+                    width: parent.width - 18
+                    spacing: 1
 
                     Text {
                         text: "ДОКУПИТЬ"
-                        color: Theme.border
+                        color: Theme.muted
                         font.family: Theme.fontBody
                         font.pixelSize: 10
                         font.weight: Font.ExtraBold
@@ -137,7 +154,7 @@ Item {
                     Text {
                         width: parent.width
                         text: "134 ₽ из 640 — влезаем"
-                        color: Theme.border
+                        color: Theme.muted
                         font.family: Theme.fontBody
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
@@ -147,23 +164,22 @@ Item {
 
             Rectangle {
                 width: parent.width
-                height: funColumn.height + 20
+                height: funColumn.height + 18
                 visible: root.mode === "normal"
                 color: Theme.background
                 border.color: Theme.border
                 border.width: 2
-                radius: Theme.radius
 
                 Column {
                     id: funColumn
-                    x: 10
-                    y: 10
-                    width: parent.width - 20
-                    spacing: 2
+                    x: 9
+                    y: 9
+                    width: parent.width - 18
+                    spacing: 1
 
                     Text {
                         text: "ВЕЧЕР"
-                        color: Theme.border
+                        color: Theme.muted
                         font.family: Theme.fontBody
                         font.pixelSize: 10
                         font.weight: Font.ExtraBold
@@ -181,7 +197,7 @@ Item {
                     Text {
                         width: parent.width
                         text: "0 ₽, если не проигрывать"
-                        color: Theme.border
+                        color: Theme.muted
                         font.family: Theme.fontBody
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
@@ -240,7 +256,6 @@ Item {
                             width: 20
                             height: 20
                             color: Theme.ink
-                            radius: 1
 
                             Text {
                                 anchors.centerIn: parent
@@ -290,7 +305,6 @@ Item {
                 color: Theme.background
                 border.color: Theme.border
                 border.width: 2
-                radius: Theme.radius
 
                 Text {
                     anchors.centerIn: parent
@@ -331,7 +345,6 @@ Item {
                 color: Theme.background
                 border.color: Theme.border
                 border.width: 2
-                radius: Theme.radius
 
                 Text {
                     anchors.centerIn: parent

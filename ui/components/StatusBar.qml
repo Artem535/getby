@@ -27,6 +27,6 @@ Item {
         Rectangle { width: 3; height: 6; color: Theme.ink }
         Rectangle { width: 3; height: 9; color: Theme.ink }
         Rectangle { width: 3; height: 12; color: Theme.ink }
-        Rectangle { width: 9; height: 14; radius: 2; color: Theme.ink }
+        Rectangle { width: 9; height: 14; color: Theme.ink }
     }
 }

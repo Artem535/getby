@@ -50,7 +50,8 @@ libs/
 ui/
   Main.qml
   theme/Theme.qml        # singleton: цвета, шрифты, размеры
-  components/            # PaperNote, PixelButton, StatusBar
+  components/            # PixelPanel, PixelButton, ScreenHeader, PaperNote,
+                         # FoodItem, ExpiryChip, PixelPin, StatusBar
   screens/               # RoomScreen, FridgeScreen, BoardScreen, PlanScreen
   assets/room.png        # 780×1688, из Cozy Cat Room
   fonts/                 # Ark Pixel, Nunito, IBM Plex Mono

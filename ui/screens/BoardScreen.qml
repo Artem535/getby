@@ -28,6 +28,8 @@ Item {
         ListElement { name: "Яйца"; price: "129 ₽"; bought: false }
         ListElement { name: "Сыр"; price: "240 ₽"; bought: false }
         ListElement { name: "Хлеб"; price: "45 ₽"; bought: false }
+        ListElement { name: "Масло"; price: "180 ₽"; bought: false }
+        ListElement { name: "Йогурт"; price: "69 ₽"; bought: false }
     }
 
     Image {
@@ -63,48 +65,53 @@ Item {
             anchors.bottom: parent.bottom
             anchors.leftMargin: 12
             anchors.rightMargin: 12
+            anchors.topMargin: 6
             anchors.bottomMargin: 10
             contentWidth: width
-            contentHeight: board.height
+            contentHeight: Math.max(cork.height, height)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
-            Rectangle {
-                id: board
+            // Corkboard sized to its notes: the study floor stays visible below.
+            PixelPanel {
+                id: cork
                 width: parent.width
-                height: Math.max(notes.height + 24, boardFlick.height)
-                color: Theme.cork
-                border.color: Theme.border
-                border.width: 3
-                radius: Theme.radius
+                height: notes.height + 28
+                face: Theme.cork
+                depth: 4
+                highlight: false
 
                 Column {
                     id: notes
                     x: 12
                     y: 12
                     width: parent.width - 24
-                    spacing: 10
+                    spacing: 12
 
                     Row {
                         width: parent.width
                         spacing: 10
 
-                        Rectangle {
+                        PixelPanel {
                             width: (parent.width - 10) / 2
-                            height: 78
-                            color: Theme.surface
-                            border.color: Theme.border
-                            border.width: 2
-                            radius: Theme.radius
+                            height: 84
+                            depth: 2
+                            rotation: -0.6
+
+                            PixelPin {
+                                x: (parent.width - width) / 2
+                                y: -6
+                            }
 
                             Column {
-                                anchors.fill: parent
-                                anchors.margins: 9
+                                x: 9
+                                y: 9
+                                width: parent.width - 18
                                 spacing: 1
 
                                 Text {
                                     text: "СЕГОДНЯ"
-                                    color: Theme.border
+                                    color: Theme.muted
                                     font.family: Theme.fontBody
                                     font.pixelSize: 10
                                     font.weight: Font.ExtraBold
@@ -120,7 +127,7 @@ Item {
 
                                 Text {
                                     text: "лимит на день"
-                                    color: Theme.border
+                                    color: Theme.muted
                                     font.family: Theme.fontBody
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold
@@ -128,22 +135,26 @@ Item {
                             }
                         }
 
-                        Rectangle {
+                        PixelPanel {
                             width: (parent.width - 10) / 2
-                            height: 78
-                            color: Theme.surface
-                            border.color: Theme.border
-                            border.width: 2
-                            radius: Theme.radius
+                            height: 84
+                            depth: 2
+                            rotation: 0.5
+
+                            PixelPin {
+                                x: (parent.width - width) / 2
+                                y: -6
+                            }
 
                             Column {
-                                anchors.fill: parent
-                                anchors.margins: 9
+                                x: 9
+                                y: 9
+                                width: parent.width - 18
                                 spacing: 1
 
                                 Text {
                                     text: "ОСТАЛОСЬ"
-                                    color: Theme.border
+                                    color: Theme.muted
                                     font.family: Theme.fontBody
                                     font.pixelSize: 10
                                     font.weight: Font.ExtraBold
@@ -159,7 +170,7 @@ Item {
 
                                 Text {
                                     text: "до зарплаты 7 дней"
-                                    color: Theme.border
+                                    color: Theme.muted
                                     font.family: Theme.fontBody
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold
@@ -168,13 +179,16 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    PixelPanel {
                         width: parent.width
                         height: spendContent.height + 20
-                        color: Theme.surface
-                        border.color: Theme.border
-                        border.width: 2
-                        radius: Theme.radius
+                        depth: 2
+                        rotation: 0.3
+
+                        PixelPin {
+                            x: (parent.width - width) / 2
+                            y: -6
+                        }
 
                         Column {
                             id: spendContent
@@ -188,7 +202,7 @@ Item {
 
                                 Text {
                                     text: "КУДА УХОДИТ"
-                                    color: Theme.border
+                                    color: Theme.muted
                                     font.family: Theme.fontBody
                                     font.pixelSize: 10
                                     font.weight: Font.ExtraBold
@@ -198,7 +212,7 @@ Item {
 
                                 Text {
                                     text: "неделя"
-                                    color: Theme.border
+                                    color: Theme.muted
                                     font.family: Theme.fontBody
                                     font.pixelSize: 10
                                     font.weight: Font.DemiBold
@@ -309,13 +323,16 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    PixelPanel {
                         width: parent.width
                         height: chartContent.height + 20
-                        color: Theme.surface
-                        border.color: Theme.border
-                        border.width: 2
-                        radius: Theme.radius
+                        depth: 2
+                        rotation: -0.4
+
+                        PixelPin {
+                            x: (parent.width - width) / 2
+                            y: -6
+                        }
 
                         Column {
                             id: chartContent
@@ -329,7 +346,7 @@ Item {
 
                                 Text {
                                     text: "ТРАТЫ ЗА НЕДЕЛЮ"
-                                    color: Theme.border
+                                    color: Theme.muted
                                     font.family: Theme.fontBody
                                     font.pixelSize: 10
                                     font.weight: Font.ExtraBold
@@ -348,15 +365,15 @@ Item {
 
                             Row {
                                 width: parent.width
-                                height: 58
+                                height: 64
                                 spacing: 5
 
                                 Repeater {
-                                    model: [24, 36, 20, 52, 34, 44, 26]
+                                    model: [28, 42, 24, 60, 40, 52, 31]
 
                                     Item {
                                         width: (parent.width - 6 * 5) / 7
-                                        height: 58
+                                        height: 64
 
                                         Rectangle {
                                             anchors.bottom: parent.bottom
@@ -379,7 +396,7 @@ Item {
                                         width: (parent.width - 6 * 5) / 7
                                         text: modelData
                                         horizontalAlignment: Text.AlignHCenter
-                                        color: Theme.border
+                                        color: Theme.muted
                                         font.family: Theme.fontBody
                                         font.pixelSize: 10
                                     }
@@ -388,27 +405,30 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    PixelPanel {
                         width: parent.width
                         height: shopContent.height + 20
-                        color: Theme.surface
-                        border.color: Theme.border
-                        border.width: 2
-                        radius: Theme.radius
+                        depth: 2
+                        rotation: 0.4
+
+                        PixelPin {
+                            x: (parent.width - width) / 2
+                            y: -6
+                        }
 
                         Column {
                             id: shopContent
                             x: 10
                             y: 10
                             width: parent.width - 20
-                            spacing: 4
+                            spacing: 6
 
                             Row {
                                 width: parent.width
 
                                 Text {
                                     text: "В МАГАЗИН"
-                                    color: Theme.border
+                                    color: Theme.muted
                                     font.family: Theme.fontBody
                                     font.pixelSize: 10
                                     font.weight: Font.ExtraBold
@@ -417,8 +437,8 @@ Item {
                                 Item { width: parent.width - 120; height: 1 }
 
                                 Text {
-                                    text: "4 позиции"
-                                    color: Theme.border
+                                    text: "6 позиций"
+                                    color: Theme.muted
                                     font.family: Theme.fontBody
                                     font.pixelSize: 10
                                     font.weight: Font.DemiBold
@@ -430,7 +450,7 @@ Item {
 
                                 Item {
                                     width: shopContent.width
-                                    height: 26
+                                    height: 28
 
                                     Row {
                                         anchors.fill: parent
@@ -441,9 +461,8 @@ Item {
                                             height: 18
                                             anchors.verticalCenter: parent.verticalCenter
                                             color: model.bought ? Theme.teal : Theme.surface
-                                            border.color: Theme.border
+                                            border.color: Theme.ink
                                             border.width: 2
-                                            radius: 1
 
                                             Text {
                                                 anchors.centerIn: parent
@@ -488,11 +507,50 @@ Item {
 
                             Text {
                                 width: parent.width
-                                text: "К покупке — 503 ₽"
-                                color: Theme.border
+                                text: "К покупке — 752 ₽"
+                                color: Theme.muted
                                 font.family: Theme.fontBody
                                 font.pixelSize: 11
                                 font.weight: Font.Bold
+                            }
+                        }
+                    }
+
+                    // Goal note: fills the bottom of the board with a promise.
+                    PixelPanel {
+                        width: parent.width
+                        height: 62
+                        depth: 2
+                        face: Theme.surface
+                        rotation: -0.5
+
+                        PixelPin {
+                            x: (parent.width - width) / 2
+                            y: -6
+                        }
+
+                        Column {
+                            x: 10
+                            y: 8
+                            width: parent.width - 20
+                            spacing: 2
+
+                            Text {
+                                text: "ЦЕЛЬ НЕДЕЛИ"
+                                color: Theme.muted
+                                font.family: Theme.fontBody
+                                font.pixelSize: 10
+                                font.weight: Font.ExtraBold
+                            }
+
+                            Text {
+                                width: parent.width
+                                text: "отложить 1 500 ₽ на тёплый плед"
+                                color: Theme.ink
+                                font.family: Theme.fontBody
+                                font.pixelSize: 14
+                                font.weight: Font.ExtraBold
+                                elide: Text.ElideRight
                             }
                         }
                     }

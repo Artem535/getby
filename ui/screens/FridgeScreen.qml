@@ -23,6 +23,8 @@ Item {
         ListElement { name: "Йогурт"; iconName: "yogurt"; state: "soon"; left: "1 дн." }
         ListElement { name: "Помидоры"; iconName: "tomato"; state: "fresh"; left: "4 дн." }
         ListElement { name: "Сметана"; iconName: "cream"; state: "soon"; left: "2 дн." }
+        ListElement { name: "Кефир"; iconName: "milk"; state: "fresh"; left: "3 дн." }
+        ListElement { name: "Огурцы"; iconName: "zucchini"; state: "fresh"; left: "7 дн." }
     }
 
     Image {
@@ -54,9 +56,9 @@ Item {
             id: actions
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.bottom: parent.bottom
             anchors.leftMargin: 12
             anchors.rightMargin: 12
+            anchors.bottom: parent.bottom
             spacing: 8
 
             PixelButton {
@@ -85,132 +87,140 @@ Item {
             }
         }
 
-        Rectangle {
-            id: fridge
-            anchors.top: header.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: actions.top
-            anchors.leftMargin: 12
-            anchors.rightMargin: 12
-            anchors.topMargin: 2
-            anchors.bottomMargin: 10
-            color: Theme.teal
-            border.color: Theme.border
-            border.width: 4
-            radius: Theme.radius
+        // The open fridge: white cabinet, cold interior, glass shelves.
+        PixelPanel {
+            id: cabinet
+            x: 12
+            width: parent.width - 24
+            y: header.height + 6
+            height: actions.y - y - 8
+            face: Theme.fridgeBody
 
             Rectangle {
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: 6
-                color: Theme.border
-                opacity: 0.18
-            }
-
-            Rectangle {
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: 6
-                color: Theme.border
-                opacity: 0.18
-            }
-
-            Column {
                 anchors.fill: parent
-                anchors.margins: 12
-                spacing: 10
+                anchors.margins: 2
+                color: Theme.cold
+                border.color: Theme.coldEdge
+                border.width: 2
+            }
 
-                Rectangle {
-                    width: parent.width
-                    height: 10
-                    color: Theme.surface
-                    opacity: 0.55
-                }
+            Flickable {
+                id: shelves
+                anchors.fill: parent
+                anchors.leftMargin: 9
+                anchors.topMargin: 9
+                anchors.bottomMargin: 9
+                anchors.rightMargin: 24
+                contentWidth: width
+                contentHeight: shelfColumn.height
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
 
-                Flickable {
-                    width: parent.width
-                    height: parent.height - 20
-                    contentWidth: width
-                    contentHeight: shelfColumn.height
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
+                Column {
+                    id: shelfColumn
+                    width: shelves.width
 
-                    Column {
-                        id: shelfColumn
-                        width: parent.width
-                        spacing: 10
+                    Repeater {
+                        model: Math.ceil(fridgeModel.count / 2)
 
-                        Repeater {
-                            model: Math.ceil(fridgeModel.count / 2)
+                        delegate: Item {
+                            id: shelfRow
+                            width: shelfColumn.width
+                            height: 88
 
-                            delegate: Item {
-                                id: rowItem
-                                width: shelfColumn.width
-                                height: 84
+                            property bool hasRight: index * 2 + 1 < fridgeModel.count
+                            property var leftItem: fridgeModel.get(index * 2)
+                            property var rightItem: hasRight
+                                                     ? fridgeModel.get(index * 2 + 1)
+                                                     : null
 
-                                property var leftItem: fridgeModel.get(index * 2)
-                                property var rightItem: fridgeModel.get(index * 2 + 1)
+                            Row {
+                                x: 2
+                                y: 2
+                                width: parent.width - 4
+                                spacing: 10
 
-                                Row {
-                                    width: rowItem.width
-                                    spacing: 8
-
-                                    FoodCard {
-                                        width: (rowItem.width - 8) / 2
-                                        visible: rowItem.leftItem !== undefined
-                                        name: rowItem.leftItem ? rowItem.leftItem.name : ""
-                                        iconName: rowItem.leftItem ? rowItem.leftItem.iconName : "jar"
-                                        freshness: rowItem.leftItem ? rowItem.leftItem.state : "fresh"
-                                        expiresIn: rowItem.leftItem ? rowItem.leftItem.left : ""
-                                    }
-
-                                    FoodCard {
-                                        width: (rowItem.width - 8) / 2
-                                        visible: rowItem.rightItem !== undefined
-                                        name: rowItem.rightItem ? rowItem.rightItem.name : ""
-                                        iconName: rowItem.rightItem ? rowItem.rightItem.iconName : "jar"
-                                        freshness: rowItem.rightItem ? rowItem.rightItem.state : "fresh"
-                                        expiresIn: rowItem.rightItem ? rowItem.rightItem.left : ""
-                                    }
+                                FoodItem {
+                                    width: (parent.width - 10) / 2
+                                    name: shelfRow.leftItem ? shelfRow.leftItem.name : ""
+                                    iconName: shelfRow.leftItem ? shelfRow.leftItem.iconName : "jar"
+                                    freshness: shelfRow.leftItem ? shelfRow.leftItem.state : "fresh"
+                                    expiresIn: shelfRow.leftItem ? shelfRow.leftItem.left : ""
                                 }
+
+                                FoodItem {
+                                    width: (parent.width - 10) / 2
+                                    visible: shelfRow.hasRight
+                                    name: shelfRow.rightItem ? shelfRow.rightItem.name : ""
+                                    iconName: shelfRow.rightItem ? shelfRow.rightItem.iconName : "jar"
+                                    freshness: shelfRow.rightItem ? shelfRow.rightItem.state : "fresh"
+                                    expiresIn: shelfRow.rightItem ? shelfRow.rightItem.left : ""
+                                }
+                            }
+
+                            Rectangle {
+                                y: 76
+                                width: parent.width
+                                height: 12
+                                color: "#FFFDF5"
+                                border.color: Theme.border
+                                border.width: 2
 
                                 Rectangle {
                                     anchors.left: parent.left
                                     anchors.right: parent.right
-                                    anchors.bottom: parent.bottom
-                                    height: 8
-                                    color: Theme.surface
-                                    border.color: Theme.border
-                                    border.width: 2
+                                    anchors.top: parent.bottom
+                                    height: 2
+                                    color: Theme.coldEdge
                                 }
                             }
                         }
+                    }
 
-                        Rectangle {
-                            width: parent.width
-                            height: 38
-                            color: Theme.surface
-                            border.color: Theme.border
-                            border.width: 2
-                            radius: Theme.radius
-                            rotation: -1
+                    Item {
+                        width: shelfColumn.width
+                        height: 44
+
+                        PixelPanel {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 8
+                            width: 302
+                            height: 30
+                            depth: 2
 
                             Text {
                                 anchors.centerIn: parent
-                                width: parent.width - 16
+                                width: parent.width - 12
                                 text: "в шкафу: паста, рис, чечевица — это тоже еда"
                                 color: Theme.ink
                                 font.family: Theme.fontBody
                                 font.pixelSize: 11
                                 font.weight: Font.DemiBold
-                                wrapMode: Text.WordWrap
+                                elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter
                             }
                         }
                     }
+                }
+            }
+
+            // Open door edge and handle on the right.
+            Rectangle {
+                id: doorEdge
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: 18
+                color: Theme.fridgeBody
+                border.color: Theme.ink
+                border.width: 2
+
+                Rectangle {
+                    x: -6
+                    y: parent.height / 2 - 16
+                    width: 6
+                    height: 32
+                    color: Theme.ink
                 }
             }
         }
@@ -232,14 +242,11 @@ Item {
             }
         }
 
-        Rectangle {
+        PixelPanel {
             anchors.centerIn: parent
             width: parent.width - 48
-            height: 220
-            color: Theme.surface
-            border.color: Theme.border
-            border.width: 3
-            radius: Theme.radius
+            height: 216
+            depth: 4
 
             MouseArea {
                 anchors.fill: parent
@@ -247,8 +254,9 @@ Item {
             }
 
             Column {
-                anchors.fill: parent
-                anchors.margins: 14
+                x: 14
+                y: 14
+                width: parent.width - 28
                 spacing: 10
 
                 Text {
@@ -268,9 +276,8 @@ Item {
                     color: Theme.ink
                     background: Rectangle {
                         color: Theme.surface
-                        border.color: Theme.border
+                        border.color: Theme.ink
                         border.width: 2
-                        radius: Theme.radius
                     }
                 }
 
@@ -322,14 +329,11 @@ Item {
             }
         }
 
-        Rectangle {
+        PixelPanel {
             anchors.centerIn: parent
             width: parent.width - 48
-            height: 250
-            color: Theme.surface
-            border.color: Theme.border
-            border.width: 3
-            radius: Theme.radius
+            height: 246
+            depth: 4
 
             MouseArea {
                 anchors.fill: parent
@@ -337,8 +341,9 @@ Item {
             }
 
             Column {
-                anchors.fill: parent
-                anchors.margins: 14
+                x: 14
+                y: 14
+                width: parent.width - 28
                 spacing: 10
 
                 Text {

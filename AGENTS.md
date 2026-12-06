@@ -53,6 +53,8 @@ QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
 - Entry point: `ui/Main.qml`; colors/fonts/sizes live in the `Theme` singleton.
 - Display font is Ark Pixel 12px (subset) at 12/24/36px. Never reintroduce Pixelify Sans: it lacks Cyrillic `О`/`П`, so Qt/browser fall back and the heading looks broken.
 - Buttons use `PixelButton`: default height 40, hard 3px shadow, pressed offset and primary variant. Room nav buttons are 116/114 wide.
+- Surfaces use `PixelPanel`: solid face, 2px ink border, opaque 3px offset shadow, zero radius. No rounded corners or blurred shadows anywhere; `Theme.radius` is 0 on purpose.
+- Screen titles live in `ScreenHeader`, a paper bar with square arrow buttons. Never draw title text straight onto room artwork.
 
 ## Product constraints
 

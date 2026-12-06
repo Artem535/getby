@@ -1,7 +1,8 @@
 import QtQuick
 import GetBy
 
-Rectangle {
+// Expiry tag taped to a food item: small paper label, no card chrome.
+PixelPanel {
     id: root
 
     property string freshness: "fresh"
@@ -9,12 +10,12 @@ Rectangle {
 
     implicitWidth: label.implicitWidth + 16
     implicitHeight: 18
-    color: Theme.surface
-    border.width: 1
-    border.color: freshness === "soon" ? Theme.accent
-                 : freshness === "dead" ? Theme.ink
-                 : Theme.border
-    radius: Theme.radius
+    depth: 1
+    face: Theme.surface
+    edge: root.freshness === "soon" ? Theme.accent
+        : root.freshness === "dead" ? Theme.ink
+        : Theme.border
+    highlight: false
 
     Row {
         anchors.centerIn: parent
@@ -32,7 +33,9 @@ Rectangle {
             id: label
             text: root.freshness === "dead"
                   ? "просрочено"
-                  : (root.freshness === "soon" ? "скоро · " + root.expiresIn : "свежее · " + root.expiresIn)
+                  : (root.freshness === "soon"
+                     ? "скоро · " + root.expiresIn
+                     : "свежее · " + root.expiresIn)
             color: Theme.ink
             font.family: Theme.fontBody
             font.pixelSize: 10

@@ -1,7 +1,8 @@
 import QtQuick
 import GetBy
 
-Rectangle {
+// Paper note taped to the wall: hard pixel slab, tape strip across the top.
+PixelPanel {
     id: root
 
     property string kicker: ""
@@ -10,35 +11,30 @@ Rectangle {
     property string limit: ""
 
     implicitWidth: 172
-    implicitHeight: content.implicitHeight + 18
-    color: Theme.surface
-    border.color: Theme.border
-    border.width: 2
-    radius: Theme.radius
+    implicitHeight: content.implicitHeight + 24
 
     Rectangle {
         width: 54
         height: 14
-        x: (root.width - width) / 2
+        x: (root.width - 8 - width) / 2
         y: -8
-        color: Theme.surface
+        color: Theme.paperEdge
         border.color: Theme.muted
         border.width: 1
-        opacity: 0.8
         rotation: -1
     }
 
     Column {
         id: content
-        x: 9
-        y: 9
-        width: parent.width - 18
+        x: 10
+        y: 10
+        width: parent.width - 20
         spacing: 2
 
         Text {
             width: parent.width
             text: root.kicker
-            color: Theme.border
+            color: Theme.muted
             font.family: Theme.fontBody
             font.pixelSize: 10
             font.weight: Font.ExtraBold
@@ -66,7 +62,7 @@ Rectangle {
         Text {
             width: parent.width
             text: root.limit
-            color: Theme.border
+            color: Theme.muted
             font.family: Theme.fontBody
             font.pixelSize: 11
             font.weight: Font.DemiBold

@@ -15,11 +15,22 @@ QtObject {
     readonly property color success: "#5E8C61"
     readonly property color danger: "#B54A3A"
 
+    // Pixel surfaces: every panel is a hard-edged slab with a solid offset
+    // shadow. No rounded corners, no blur, no gradients.
+    readonly property color shadow: "#4A3728"
+    readonly property color paperEdge: "#F0DCBC"
+    readonly property color cold: "#E3EDEA"
+    readonly property color coldEdge: "#AFC6C0"
+    readonly property color corkDark: "#8E6440"
+    readonly property color fridgeBody: "#FBF8F0"
+    readonly property int shadowDepth: 3
+    readonly property int borderWidth: 2
+    readonly property int radius: 0
+
     readonly property string fontDisplay: "Ark Pixel 12px Prop latin"
     readonly property string fontBody: "Nunito"
     readonly property string fontMono: "IBM Plex Mono"
 
-    readonly property int radius: 2
     readonly property int frameWidth: 390
     readonly property int frameHeight: 844
     readonly property int safeTop: 46

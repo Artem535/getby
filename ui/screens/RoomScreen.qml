@@ -88,9 +88,8 @@ Item {
             width: 64
             height: 28
             color: Theme.surface
-            border.color: Theme.border
+            border.color: Theme.ink
             border.width: 2
-            radius: Theme.radius
 
             Text {
                 anchors.centerIn: parent
