@@ -1,0 +1,74 @@
+= Сборка кода
+:description: Как собрать домен и прогнать тесты.
+
+== Требования
+
+* CMake 3.24+.
+* Компилятор с C++23: GCC 14+ или Clang 18+.
+* Qt 6.8+ для UI; домен собирается без Qt.
+* Для UI: Qt Quick, Qt Quick Controls 2.
+
+== Сборка и тесты
+
+[source,bash]
+----
+cmake -S . -B build/cmake -DCMAKE_BUILD_TYPE=Debug -DGETBY_BUILD_UI=ON
+cmake --build build/cmake -j
+ctest --test-dir build/cmake --output-on-failure
+----
+
+`GETBY_BUILD_UI=OFF` собирает только домен и тесты, без Qt.
+`build/` уже в `.gitignore`. Отдельная папка `build/cmake` не конфликтует со сборкой документации в `build/docs`.
+
+== Запуск UI
+
+[source,bash]
+----
+./build/cmake/ui/getby_app
+
+# стартовый экран для проверки
+GETBY_SCREEN=fridge ./build/cmake/ui/getby_app
+
+# headless-скриншот одного кадра
+QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+  GETBY_SCREEN=board GETBY_SCREENSHOT=/tmp/getby-board.png ./build/cmake/ui/getby_app
+----
+
+`GETBY_SMOKE=1` запускает приложение на 600 мс и выходит — для проверки,
+что QML загрузился.
+
+== Структура
+
+[source]
+----
+CMakeLists.txt
+libs/
+  domain/
+    include/getby/domain/
+    src/
+    tests/
+ui/
+  Main.qml
+  theme/Theme.qml        # singleton: цвета, шрифты, размеры
+  components/            # PaperNote, PixelButton, StatusBar
+  screens/               # RoomScreen, FridgeScreen, BoardScreen, PlanScreen
+  assets/room.png        # 780×1688, из Cozy Cat Room
+  fonts/                 # Ark Pixel, Nunito, IBM Plex Mono
+third_party/
+  doctest/               # MIT, один заголовок, вендорится
+----
+
+== Правила домена
+
+* Деньги — `Money` в копейках, `std::int64_t`. Никаких `float` и `double`.
+* Домен не знает про QML, сеть, SQLite и UI.
+* Сначала тест, потом реализация.
+* Ошибки ввода возвращаются как `std::expected` с кодом из `errors.hpp`; исключение — только на нарушение инварианта и переполнение.
+* Новый денежный расчёт — только через `Money`, не через сырые числа.
+
+== Следующие слои
+
+* `libs/contracts` — DTO и JSON-схемы, общие с сервером.
+* `app/` — сценарии: бюджет дня, подтверждение AI-плана.
+* `infra/` — SQLite через sqlgen, HTTP-клиент.
+* `ui/` — Qt Quick/QML: все четыре экрана на демо-данных; следующий слой — привязка к домену.

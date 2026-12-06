@@ -1,0 +1,5 @@
+* xref:index.adoc[Обзор]
+* xref:spec.adoc[Спецификация]
+* xref:decisions.adoc[Журнал решений]
+* xref:development.adoc[Сборка кода]
+* xref:contributing.adoc[Сборка документации]

@@ -1,0 +1,50 @@
+= Сборка документации
+:description: Как собрать Antora-сайт и добавить страницу.
+
+== Требования
+
+* Node.js 20+ и npm.
+* Git-репозиторий: Antora читает контент из git, а не из рабочей директории.
+
+== Сборка
+
+[source,bash]
+----
+npx @antora/cli antora-playbook.yml
+----
+
+Результат — `build/docs/index.html`.
+
+Если репозиторий ещё не инициализирован:
+
+[source,bash]
+----
+git init
+git add .
+git commit -m "docs: init Antora"
+npx @antora/cli antora-playbook.yml
+----
+
+== Структура
+
+[source]
+----
+docs/
+  antora.yml
+  modules/ROOT/
+    nav.adoc
+    pages/
+      index.adoc
+      spec.adoc
+      decisions.adoc
+      contributing.adoc
+antora-playbook.yml
+----
+
+== Правила
+
+* Вся документация — в AsciiDoc (`.adoc`). Markdown в `docs/` не используем.
+* Новая страница добавляется в `docs/modules/ROOT/nav.adoc`.
+* Ссылки между страницами — через `+xref:page.adoc[текст]+`.
+* Спецификация — единственный источник правды; решения — в журнале.
+* Если решение меняет скоуп, сначала обновляем `spec.adoc`, потом код.

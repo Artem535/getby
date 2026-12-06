@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Доживём / пиксельная комната</title>
+<!--
+  PROTOTYPE. Пиксельная комната из пака Cozy Cat Room (magewade).
+  Сцена собрана из main_cover_reference.png, обрезана под 9:16.
+  Управление: тап по коту, тап по фону закрывает.
+-->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Handjet:wght@400;500;600;700&family=Press+Start+2P&display=swap');
+
+:root{
+  --ink:#3a271b;
+  --cream:#f6ead6;
+  --paper:#f4e3c3;
+  --terracotta:#c05f3c;
+  --terracotta-d:#8f4030;
+  --line:#5a3a28;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:radial-gradient(1200px 800px at 50% 18%, #2a1d15 0%, #16100c 55%, #0d0907 100%);
+  display:grid;
+  place-items:center;
+  font-family:"Handjet",ui-monospace,monospace;
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+}
+
+.desk{position:relative;display:flex;align-items:center;justify-content:center;padding:22px}
+.proto-note{
+  position:fixed;left:18px;bottom:14px;
+  font-family:"Handjet",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(246,234,214,.35);pointer-events:none;
+}
+
+.stage{
+  position:relative;
+  height:min(900px, calc(100dvh - 44px));
+  width:auto;
+  aspect-ratio:390 / 844;
+  max-width:calc(100vw - 44px);
+  border-radius:38px;
+  overflow:hidden;
+  background:#f4e3c3;
+  box-shadow:0 40px 90px rgba(0,0,0,.65), 0 0 0 1px rgba(246,234,214,.08);
+  isolation:isolate;
+  touch-action:none;
+  user-select:none;
+}
+
+.room-img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  image-rendering:pixelated;
+  display:block;
+}
+
+.shade{
+  position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 42%, transparent 55%, rgba(58,39,27,.18) 100%),
+    linear-gradient(to bottom, rgba(58,39,27,.10), transparent 14%, transparent 86%, rgba(58,39,27,.16));
+}
+
+/* budget note */
+.budget{
+  position:absolute;
+  top:2.2%;
+  left:5%;
+  width:43%;
+  z-index:4;
+  transform:rotate(-1.6deg);
+  background:var(--cream);
+  border:3px solid var(--line);
+  box-shadow:5px 5px 0 rgba(58,39,27,.35);
+  padding:8px 10px 9px;
+  text-align:center;
+  pointer-events:none;
+}
+.budget::before{
+  content:"";
+  position:absolute;
+  top:-9px;left:50%;
+  width:38px;height:12px;
+  margin-left:-19px;
+  background:#e8c98f;
+  border:2px solid rgba(90,58,40,.35);
+  transform:rotate(2deg);
+}
+.budget .small{
+  display:block;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:#7a5a40;
+}
+.budget b{
+  display:block;
+  margin:3px 0 0;
+  font-family:"Press Start 2P",monospace;
+  font-size:15px;
+  line-height:1.3;
+  color:#2f2a26;
+  letter-spacing:-.02em;
+}
+.budget .scribble{
+  display:block;
+  margin-top:2px;
+  font-size:13px;
+  line-height:1;
+  color:var(--terracotta-d);
+  letter-spacing:.04em;
+}
+
+.date{
+  position:absolute;
+  top:2.8%;
+  right:4.5%;
+  z-index:4;
+  font-size:12px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:#6b4a33;
+  text-shadow:1px 1px 0 #fff6e0;
+  pointer-events:none;
+}
+
+/* cat */
+.cat-hotspot{
+  position:absolute;
+  left:51%;
+  top:57%;
+  width:41%;
+  height:17%;
+  z-index:6;
+  border:0;
+  padding:0;
+  background:transparent;
+  cursor:pointer;
+  border-radius:22%;
+}
+.cat-hotspot:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+
+.zzz{
+  position:absolute;
+  left:64%;
+  top:55.5%;
+  z-index:6;
+  font-size:15px;
+  font-weight:700;
+  color:#6b4a33;
+  text-shadow:1px 1px 0 #fff6e0;
+  pointer-events:none;
+  animation:zzz 4.2s ease-in-out infinite;
+}
+@keyframes zzz{
+  0%{opacity:0;transform:translate(0,0)}
+  15%{opacity:.9}
+  70%{opacity:.55;transform:translate(8px,-18px)}
+  100%{opacity:0;transform:translate(14px,-30px)}
+}
+
+/* overlay */
+.overlay{
+  position:absolute;inset:0;z-index:50;
+  opacity:0;pointer-events:none;
+  transition:opacity .22s ease;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.scrim{position:absolute;inset:0;background:rgba(30,18,10,.55)}
+
+.bubble{
+  position:absolute;
+  left:5%;right:5%;top:7%;
+  z-index:2;
+  background:var(--cream);
+  border:3px solid var(--line);
+  box-shadow:7px 7px 0 rgba(58,39,27,.4);
+  padding:13px 14px 14px;
+  transform:translateY(-12px);
+  transition:transform .3s cubic-bezier(.2,.9,.2,1.1);
+}
+.overlay.open .bubble{transform:translateY(0)}
+.bubble::after{
+  content:"";
+  position:absolute;left:50%;bottom:-15px;
+  width:18px;height:18px;
+  margin-left:-9px;
+  background:var(--cream);
+  border-right:3px solid var(--line);
+  border-bottom:3px solid var(--line);
+  transform:rotate(45deg);
+  display:none;
+}
+
+.bubble-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.eyebrow{
+  font-size:10px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#7a5a40;
+}
+.x{
+  width:28px;height:28px;flex:0 0 auto;
+  border:2px solid var(--line);
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Handjet",monospace;
+  font-size:20px;
+  line-height:1;
+  cursor:pointer;
+  box-shadow:2px 2px 0 var(--line);
+}
+.x:active{transform:translate(2px,2px);box-shadow:none}
+
+.bubble h2{
+  margin:3px 0 10px;
+  font-family:"Press Start 2P",monospace;
+  font-size:15px;
+  line-height:1.45;
+  letter-spacing:-.02em;
+}
+
+.plan{list-style:none;margin:0 0 8px;padding:0}
+.plan li{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  padding:6px 0;
+  border-bottom:2px dashed rgba(90,58,40,.25);
+}
+.plan .k{
+  font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#8a6a4d;
+}
+.plan .v{
+  font-size:19px;line-height:1;text-align:right;
+}
+.plan-left{
+  margin:5px 0 10px;
+  font-size:15px;
+  color:#5f7250;
+}
+.actions{display:flex;gap:8px}
+.btn{
+  flex:1;
+  appearance:none;
+  border:3px solid var(--line);
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Handjet",monospace;
+  font-size:16px;
+  font-weight:600;
+  padding:9px 8px;
+  cursor:pointer;
+  box-shadow:4px 4px 0 var(--line);
+  transition:transform .1s ease, box-shadow .1s ease;
+}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+.btn.primary{background:var(--terracotta);color:#fff6e8}
+
+.confirm{
+  display:none;
+  margin:4px 0 0;
+  font-size:17px;
+  color:var(--terracotta-d);
+}
+.bubble.confirmed .plan{opacity:.45}
+.bubble.confirmed .actions{display:none}
+.bubble.confirmed .confirm{display:block}
+
+.sleep-cat{
+  position:absolute;
+  left:50%;bottom:-1%;
+  width:68%;
+  transform:translateX(-50%);
+  z-index:1;
+  filter:drop-shadow(0 12px 0 rgba(58,39,27,.2));
+}
+.sleep-cat img{
+  display:block;width:100%;height:auto;
+  image-rendering:pixelated;
+}
+.sleep-cat .f1{animation:sleep 2.6s steps(1) infinite}
+.sleep-cat .f2{position:absolute;inset:0;opacity:0;animation:sleep 2.6s steps(1) infinite}
+@keyframes sleep{
+  0%,49%{opacity:1}
+  50%,100%{opacity:0}
+}
+.sleep-cat .f2{animation-name:sleep2}
+@keyframes sleep2{
+  0%,49%{opacity:0}
+  50%,100%{opacity:1}
+}
+
+@media (max-width:560px){
+  body{display:block}
+  .desk{display:block;padding:0}
+  .stage{width:100vw;height:100dvh;max-width:none;border-radius:0;box-shadow:none}
+  .proto-note{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="desk">
+  <div class="stage" id="stage">
+    <img class="room-img" src="assets/room/pixel-room.png" alt="Пиксельная комната: окно, диван, спящий кот">
+    <div class="shade"></div>
+
+    <div class="date">пятница, 5 декабря</div>
+
+    <div class="budget">
+      <span class="small">на сегодня</span>
+      <b>840 ₽</b>
+      <span class="scribble">доживём</span>
+    </div>
+
+    <div class="zzz" aria-hidden="true">z z</div>
+
+    <button class="cat-hotspot" id="catBtn" aria-label="Разбудить кота и спросить план"></button>
+
+    <div class="overlay" id="overlay" aria-hidden="true">
+      <div class="scrim" id="scrim"></div>
+
+      <div class="bubble" id="bubble">
+        <div class="bubble-head">
+          <span class="eyebrow">кот говорит во сне</span>
+          <button class="x" id="closeBtn" aria-label="Закрыть">×</button>
+        </div>
+        <h2>план на вечер</h2>
+        <ul class="plan">
+          <li><span class="k">ужин</span><span class="v" id="p-dinner">—</span></li>
+          <li><span class="k">докупить</span><span class="v" id="p-buy">—</span></li>
+          <li><span class="k">выйти</span><span class="v" id="p-out">—</span></li>
+        </ul>
+        <p class="plan-left" id="p-left">—</p>
+        <div class="actions">
+          <button class="btn" id="nextBtn">ещё</button>
+          <button class="btn primary" id="okBtn">годится</button>
+        </div>
+        <p class="confirm">записал. кот спит дальше.</p>
+      </div>
+
+      <div class="sleep-cat" aria-hidden="true">
+        <img class="f1" src="assets/packs/cozy-cat-room/decorations/animated/cat_1.png" alt="">
+        <img class="f2" src="assets/packs/cozy-cat-room/decorations/animated/cat_2.png" alt="">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="proto-note">пиксельная комната · Cozy Cat Room · тапни кота</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var overlay = document.getElementById('overlay');
+  var bubble = document.getElementById('bubble');
+  var stage = document.getElementById('stage');
+
+  var plans = [
+    { dinner:'паста с остатками', buy:'ничего', out:'выставка, 300 ₽', left:'остаётся 540 ₽', quip:'кот одобряет' },
+    { dinner:'омлет и зелень', buy:'яйца, 120 ₽', out:'концерт в парке', left:'остаётся 720 ₽', quip:'почти богач' },
+    { dinner:'доедаем всё, что грустит', buy:'ничего', out:'диван и плед', left:'остаётся 840 ₽', quip:'никакого стыда' }
+  ];
+  var idx = 0;
+
+  var pDinner = document.getElementById('p-dinner');
+  var pBuy = document.getElementById('p-buy');
+  var pOut = document.getElementById('p-out');
+  var pLeft = document.getElementById('p-left');
+
+  function render(){
+    var p = plans[idx];
+    pDinner.textContent = p.dinner;
+    pBuy.textContent = p.buy;
+    pOut.textContent = p.out;
+    pLeft.textContent = p.left + ' · ' + p.quip;
+  }
+  render();
+
+  function open(){
+    bubble.classList.remove('confirmed');
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden','false');
+  }
+  function close(){
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden','true');
+  }
+
+  document.getElementById('catBtn').addEventListener('click', open);
+  document.getElementById('closeBtn').addEventListener('click', close);
+  document.getElementById('scrim').addEventListener('click', close);
+
+  document.getElementById('nextBtn').addEventListener('click', function(){
+    idx = (idx + 1) % plans.length;
+    bubble.classList.remove('confirmed');
+    render();
+  });
+
+  document.getElementById('okBtn').addEventListener('click', function(){
+    bubble.classList.add('confirmed');
+    setTimeout(function(){
+      close();
+      setTimeout(function(){ bubble.classList.remove('confirmed'); }, 250);
+    }, 900);
+  });
+
+  window.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') close();
+  });
+
+  // лёгкий параллакс комнаты за курсором
+  stage.addEventListener('pointermove', function(e){
+    if (overlay.classList.contains('open')) return;
+    var r = stage.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width - .5;
+    var y = (e.clientY - r.top) / r.height - .5;
+    var img = stage.querySelector('.room-img');
+    img.style.transform = 'scale(1.015) translate(' + (-x * 6).toFixed(1) + 'px,' + (-y * 4).toFixed(1) + 'px)';
+  });
+  stage.addEventListener('pointerleave', function(){
+    stage.querySelector('.room-img').style.transform = '';
+  });
+})();
+</script>
+</body>
+</html>

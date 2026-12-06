@@ -1,0 +1,15 @@
+Cozy Interior Pack - License
+
+You MAY:
+- Use these assets in personal and commercial projects
+- Modify, recolor and combine them
+- Use them in games, prototypes, game jams, videos
+
+You MAY NOT:
+- Resell or redistribute the assets as-is (or slightly modified) as an asset pack
+- Claim them as your own artwork
+
+Attribution: not required, but appreciated.
+
+These assets were generated with AI assistance and then processed
+(pixel-sorted, color-quantized, background removed) by the author.

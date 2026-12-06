@@ -1,0 +1,1410 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Доживём — прототип комнаты</title>
+<!--
+  PROTOTYPE. Не продакшн.
+  Вопрос: «Как ощущается комната с котом и четырьмя экранами без индикаторов?»
+  Управление: перетаскивание влево/вправо, стрелки ← →, тап по объектам.
+  Один файл, без сборки, без сохранения состояния.
+-->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
+
+:root{
+  --ink:#2f2a26;
+  --ink-soft:#6f5b49;
+  --cream:#f6ead6;
+  --paper:#f1e0c3;
+  --wall-1:#c9a27a;
+  --wall-2:#a67c58;
+  --floor-1:#7a5237;
+  --floor-2:#5a3a28;
+  --terracotta:#c05f3c;
+  --terracotta-d:#8f4030;
+  --mustard:#d0a044;
+  --sage:#7f8f6b;
+  --ginger:#d98b4a;
+  --ginger-d:#b96f36;
+  --cold:#bfe3ef;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:
+    radial-gradient(1200px 800px at 50% 20%, #2a1d15 0%, #16100c 55%, #0d0907 100%);
+  display:grid;
+  place-items:center;
+  font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+}
+
+.desk{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:22px;
+}
+
+.proto-note{
+  position:fixed;
+  left:18px;
+  bottom:14px;
+  font-size:11px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:rgba(246,234,214,.35);
+  pointer-events:none;
+}
+
+.stage{
+  position:relative;
+  height:min(900px, calc(100dvh - 44px));
+  width:auto;
+  aspect-ratio:390 / 844;
+  max-width:calc(100vw - 44px);
+  border-radius:38px;
+  overflow:hidden;
+  background:#2a1f18;
+  box-shadow:
+    0 40px 90px rgba(0,0,0,.65),
+    0 0 0 1px rgba(246,234,214,.08),
+    inset 0 0 0 1px rgba(0,0,0,.35);
+  isolation:isolate;
+  touch-action:none;
+  user-select:none;
+}
+
+/* ---------- stage ---------- */
+
+.track{
+  display:flex;
+  width:300%;
+  height:100%;
+  transform:translate3d(calc(-33.333333% * var(--p, 1) + var(--dx, 0px)), 0, 0);
+  transition:transform .52s cubic-bezier(.22,.8,.2,1);
+  will-change:transform;
+}
+.track.dragging{transition:none}
+
+.page{
+  position:relative;
+  flex:0 0 33.333333%;
+  width:33.333333%;
+  height:100%;
+  overflow:hidden;
+}
+
+.layer{
+  position:absolute;
+  inset:0;
+  transform:translate3d(calc(var(--dx, 0px) * var(--d, 0)), 0, 0);
+  will-change:transform;
+}
+.layer > svg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+}
+
+/* ---------- shared bits ---------- */
+
+.eyebrow{
+  display:block;
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  opacity:.7;
+}
+
+.page-title{
+  position:absolute;
+  top:2.6%;
+  left:0;
+  right:0;
+  text-align:center;
+  font-size:10.5px;
+  font-weight:600;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  z-index:5;
+  pointer-events:none;
+}
+
+.btn{
+  appearance:none;
+  border:0;
+  border-radius:999px;
+  padding:12px 20px;
+  font:600 13.5px/1 "Manrope",system-ui,sans-serif;
+  color:var(--ink);
+  background:var(--cream);
+  box-shadow:0 4px 0 #b99a72;
+  cursor:pointer;
+  transition:transform .14s ease, box-shadow .14s ease, background .14s ease;
+}
+.btn:hover{background:#fff4e3}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b99a72}
+.btn.primary{background:var(--terracotta);color:#fff6e8;box-shadow:0 4px 0 var(--terracotta-d)}
+.btn.primary:hover{background:#cd6b46}
+.btn.primary:active{box-shadow:0 1px 0 var(--terracotta-d)}
+
+.back{
+  position:absolute;
+  top:3.4%;
+  left:4.4%;
+  z-index:20;
+  width:38px;
+  height:38px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  border:1px solid rgba(47,42,38,.22);
+  background:rgba(246,234,214,.78);
+  color:var(--ink);
+  cursor:pointer;
+  backdrop-filter:blur(8px);
+  transition:background .15s ease, transform .15s ease;
+}
+.back:hover{background:rgba(255,246,230,.96)}
+.back:active{transform:scale(.94)}
+.back svg{width:18px;height:18px}
+
+.hotspot{
+  position:absolute;
+  z-index:8;
+  border:0;
+  padding:0;
+  background:transparent;
+  cursor:pointer;
+  border-radius:16px;
+}
+.hotspot:focus-visible{outline:2px solid var(--cream);outline-offset:2px}
+.hs-fridge{left:0;top:41%;width:16%;height:39%}
+.hs-board{right:0;top:25%;width:15%;height:35%}
+.hs-cat{left:48%;top:65%;width:32%;height:24%;border-radius:40%}
+
+/* ---------- room ---------- */
+
+.room-head{
+  position:absolute;
+  top:3.6%;
+  right:5%;
+  z-index:4;
+  text-align:right;
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:#4a3425;
+  opacity:.72;
+  pointer-events:none;
+}
+
+.budget{
+  position:absolute;
+  top:32.5%;
+  left:50%;
+  transform:translateX(-50%) rotate(-2deg);
+  z-index:4;
+  min-width:124px;
+  padding:9px 18px 11px;
+  text-align:center;
+  background:var(--cream);
+  border-radius:2px;
+  box-shadow:0 8px 18px rgba(40,25,15,.18);
+  pointer-events:none;
+}
+.budget::before{
+  content:"";
+  position:absolute;
+  top:-8px;
+  left:50%;
+  width:48px;
+  height:14px;
+  transform:translateX(-50%) rotate(2.5deg);
+  background:#e8c98f;
+  opacity:.85;
+  box-shadow:0 1px 2px rgba(0,0,0,.1);
+}
+.budget .small{
+  display:block;
+  font-size:8.5px;
+  font-weight:600;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:#7a6248;
+}
+.budget b{
+  display:block;
+  margin-top:1px;
+  font-family:"Caveat","Segoe Script",cursive;
+  font-size:35px;
+  line-height:.95;
+  font-weight:700;
+}
+.budget .scribble{
+  display:block;
+  margin-top:-1px;
+  font-family:"Caveat","Segoe Script",cursive;
+  font-size:15px;
+  color:var(--terracotta-d);
+}
+
+.room-cat{
+  position:absolute;
+  left:50%;
+  top:73.5%;
+  width:28%;
+  z-index:3;
+  cursor:pointer;
+  filter:drop-shadow(0 10px 10px rgba(47,30,18,.28));
+  transform:translate3d(calc(var(--dx, 0px) * .45), 0, 0);
+  will-change:transform;
+}
+.cat-svg{display:block;width:100%;height:auto;overflow:visible}
+
+/* cat, animations */
+.cat-breathe{
+  transform-box:view-box;
+  transform-origin:100px 195px;
+  animation:breathe 3.8s ease-in-out infinite;
+}
+.cat-tail{
+  transform-box:view-box;
+  transform-origin:60px 172px;
+  animation:tail 4.6s ease-in-out infinite;
+}
+.cat-eyelid{
+  transform-box:fill-box;
+  transform-origin:50% 0%;
+  transform:scaleY(0);
+  animation:blink 5.4s infinite;
+}
+.cat-pupils{
+  transform:translate(var(--ex, 0px), var(--ey, 0px));
+  transition:transform .18s ease-out;
+}
+
+@keyframes breathe{
+  0%,100%{transform:scale(1,1)}
+  50%{transform:scale(1.012,.984)}
+}
+@keyframes tail{
+  0%,100%{transform:rotate(0deg)}
+  50%{transform:rotate(-10deg)}
+}
+@keyframes blink{
+  0%,92%,100%{transform:scaleY(0)}
+  94%,96%{transform:scaleY(1)}
+}
+
+/* dust motes */
+.dust{animation:dust 9s linear infinite;opacity:0}
+.dust.d2{animation-delay:-2.5s;animation-duration:11s}
+.dust.d3{animation-delay:-5s;animation-duration:8s}
+.dust.d4{animation-delay:-7s;animation-duration:12s}
+@keyframes dust{
+  0%{transform:translateY(0);opacity:0}
+  15%{opacity:.7}
+  85%{opacity:.5}
+  100%{transform:translateY(-46px);opacity:0}
+}
+
+/* ---------- fridge ---------- */
+
+.page-fridge{background:#241a14}
+.page-room{background:#a67c58}
+.page-board{background:#3a2a1e}
+
+.fridge-note{
+  position:absolute;
+  top:7.4%;
+  right:5.5%;
+  z-index:6;
+  width:33%;
+  padding:12px 13px;
+  transform:rotate(2deg);
+  background:var(--paper);
+  color:#4a3425;
+  font-family:"Caveat","Segoe Script",cursive;
+  font-size:18px;
+  line-height:1.05;
+  box-shadow:0 8px 18px rgba(0,0,0,.25);
+}
+.fridge-note::before{
+  content:"";
+  position:absolute;
+  top:-7px;
+  left:50%;
+  width:40px;
+  height:12px;
+  transform:translateX(-50%) rotate(-2deg);
+  background:#e8c98f;
+  opacity:.85;
+}
+.fridge-note span{display:block;color:var(--terracotta-d);font-size:20px}
+
+.expiry{
+  position:absolute;
+  z-index:6;
+  font-family:"Caveat","Segoe Script",cursive;
+  font-size:17px;
+  color:#a33b2c;
+  transform:rotate(-4deg);
+  text-shadow:0 1px 0 rgba(255,255,255,.4);
+}
+.expiry::after{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:-1px;
+  height:2px;
+  background:#a33b2c;
+  opacity:.5;
+  border-radius:2px;
+}
+
+.fridge-ui{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:0;
+  z-index:7;
+  padding:80px 22px 26px;
+  color:var(--cream);
+  background:linear-gradient(to top, rgba(20,12,8,.94) 0%, rgba(20,12,8,.72) 45%, rgba(20,12,8,0) 100%);
+}
+.fridge-ui .dish{
+  margin:6px 0 4px;
+  font-family:"Caveat","Segoe Script",cursive;
+  font-size:33px;
+  line-height:1;
+  font-weight:600;
+}
+.fridge-ui .tiny{
+  margin:0 0 16px;
+  font-size:11.5px;
+  opacity:.7;
+}
+.fridge-ui .btn{width:100%}
+
+/* ---------- board ---------- */
+
+.page-board{background:#3a2a1e}
+.board-title{color:rgba(246,234,214,.8)}
+
+.paper{
+  position:absolute;
+  z-index:6;
+  background:var(--cream);
+  color:var(--ink);
+  box-shadow:0 10px 22px rgba(15,8,4,.4);
+}
+.paper::before{
+  content:"";
+  position:absolute;
+  top:-5px;
+  left:50%;
+  width:11px;
+  height:11px;
+  margin-left:-5.5px;
+  border-radius:50%;
+  background:#b3402f;
+  box-shadow:inset -2px -2px 3px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.3);
+}
+
+.receipt{
+  left:7.5%;
+  top:11%;
+  width:31%;
+  padding:11px 10px 9px;
+  transform:rotate(-2deg);
+  font-family:"Courier New",monospace;
+  font-size:8.5px;
+  line-height:1.55;
+}
+.receipt .r-title{
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:.12em;
+  text-align:center;
+  margin-bottom:6px;
+}
+.receipt .r-line{display:flex;justify-content:space-between;gap:6px}
+.receipt .r-line em{font-style:normal;opacity:.6}
+.receipt .r-dash{border-top:1px dashed rgba(47,42,38,.35);margin:5px 0}
+.receipt .r-total{display:flex;justify-content:space-between;font-weight:700}
+.receipt .barcode{
+  height:18px;
+  margin-top:7px;
+  background:repeating-linear-gradient(90deg,#2f2a26 0 1px,transparent 1px 3px,#2f2a26 3px 4px,transparent 4px 7px);
+  opacity:.75;
+}
+
+.sticky{
+  left:52%;
+  top:11.5%;
+  width:34%;
+  padding:12px 12px 10px;
+  transform:rotate(3deg);
+  background:#e8c98f;
+  font-family:"Caveat","Segoe Script",cursive;
+  font-size:17px;
+  line-height:1.05;
+}
+.sticky p{margin:0}
+.sticky .big{font-size:22px;font-weight:700;color:var(--terracotta-d);margin-top:2px}
+.sticky .face{
+  position:absolute;
+  right:10px;
+  bottom:4px;
+  font-family:"Courier New",monospace;
+  font-size:15px;
+  color:rgba(47,42,38,.55);
+}
+
+.photo{
+  left:56%;
+  top:38.5%;
+  width:23%;
+  padding:5px 5px 16px;
+  transform:rotate(2deg);
+  background:#fffaf0;
+}
+.photo .cat-svg{filter:none}
+.photo span{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:2px;
+  text-align:center;
+  font-family:"Caveat","Segoe Script",cursive;
+  font-size:11px;
+  color:rgba(47,42,38,.6);
+}
+
+.pie{
+  left:8%;
+  top:39%;
+  width:37%;
+  padding:9px 9px 6px;
+  transform:rotate(-1.5deg);
+}
+.pie .pie-svg{display:block;width:100%;height:auto}
+
+.note{
+  left:53%;
+  top:57%;
+  width:33%;
+  padding:12px;
+  transform:rotate(-2.5deg);
+  font-family:"Caveat","Segoe Script",cursive;
+  font-size:18px;
+  line-height:1.05;
+}
+.note b{display:block;font-size:23px;color:var(--terracotta-d)}
+.note small{font-size:13px;opacity:.7}
+
+.total{
+  left:12%;
+  top:73.5%;
+  width:66%;
+  padding:13px 16px 12px;
+  transform:rotate(1deg);
+  font-family:"Caveat","Segoe Script",cursive;
+}
+.total .t-label{font-size:14px;opacity:.65}
+.total b{display:block;font-size:31px;line-height:1;color:var(--terracotta-d)}
+.total .t-quip{font-size:15px;opacity:.8}
+
+.strings{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:5;
+  pointer-events:none;
+}
+
+/* ---------- cat overlay ---------- */
+
+.overlay{
+  position:absolute;
+  inset:0;
+  z-index:50;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .26s ease;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+
+.scrim{
+  position:absolute;
+  inset:0;
+  background:rgba(20,12,8,.56);
+  backdrop-filter:blur(3px);
+}
+
+.bubble{
+  position:absolute;
+  left:6%;
+  right:6%;
+  top:8.5%;
+  z-index:2;
+  padding:18px 18px 16px;
+  background:var(--cream);
+  border-radius:18px;
+  box-shadow:0 24px 60px rgba(0,0,0,.45);
+  transform:translateY(-14px) rotate(-.6deg);
+  transition:transform .38s cubic-bezier(.2,.9,.25,1.1);
+}
+.overlay.open .bubble{transform:translateY(0) rotate(-.6deg)}
+.bubble::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  bottom:-14px;
+  width:0;
+  height:0;
+  margin-left:-14px;
+  border-left:14px solid transparent;
+  border-right:14px solid transparent;
+  border-top:14px solid var(--cream);
+}
+
+.bubble-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+}
+.bubble h2{
+  margin:2px 0 12px;
+  font-family:"Caveat","Segoe Script",cursive;
+  font-size:34px;
+  line-height:.95;
+  font-weight:700;
+}
+.x{
+  flex:0 0 auto;
+  width:30px;
+  height:30px;
+  border:0;
+  border-radius:50%;
+  background:rgba(47,42,38,.08);
+  color:var(--ink);
+  font-size:19px;
+  line-height:1;
+  cursor:pointer;
+}
+.x:hover{background:rgba(47,42,38,.15)}
+
+.plan-list{
+  margin:0 0 10px;
+  padding:0;
+  list-style:none;
+  transition:opacity .2s ease;
+}
+.plan-list li{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+  padding:7px 0;
+  border-bottom:1px dashed rgba(47,42,38,.22);
+}
+.plan-list .k{
+  font-size:9.5px;
+  font-weight:600;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--ink-soft);
+}
+.plan-list .v{
+  font-family:"Caveat","Segoe Script",cursive;
+  font-size:21px;
+  text-align:right;
+  line-height:1;
+}
+.plan-left{
+  margin:4px 0 14px;
+  font-family:"Caveat","Segoe Script",cursive;
+  font-size:19px;
+  color:var(--sage);
+}
+.plan-actions{display:flex;gap:8px}
+.plan-actions .btn{flex:1;padding:11px 12px}
+
+.confirm-note{
+  display:none;
+  margin:6px 0 0;
+  font-family:"Caveat","Segoe Script",cursive;
+  font-size:22px;
+  color:var(--terracotta-d);
+}
+.bubble.confirmed .plan-list{opacity:.45}
+.bubble.confirmed .plan-actions{display:none}
+.bubble.confirmed .confirm-note{display:block}
+
+.overlay-cat{
+  position:absolute;
+  left:50%;
+  bottom:-2%;
+  z-index:1;
+  width:74%;
+  transform:translateX(-50%);
+  filter:drop-shadow(0 24px 30px rgba(0,0,0,.45));
+}
+.overlay-cat .cat-svg{width:100%}
+
+/* ---------- grain ---------- */
+
+.grain{
+  position:absolute;
+  inset:0;
+  z-index:40;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  opacity:.2;
+  mix-blend-mode:multiply;
+}
+
+@media (max-width:560px){
+  body{display:block}
+  .desk{display:block;padding:0}
+  .stage{
+    width:100vw;
+    height:100dvh;
+    max-width:none;
+    border-radius:0;
+    box-shadow:none;
+  }
+  .proto-note{display:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .cat-breathe,.cat-tail,.cat-eyelid,.dust{animation:none}
+  .track{transition:none}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c9a27a"/>
+      <stop offset="1" stop-color="#a67c58"/>
+    </linearGradient>
+    <linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a5237"/>
+      <stop offset="1" stop-color="#4e3222"/>
+    </linearGradient>
+    <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3550"/>
+      <stop offset=".6" stop-color="#5b4c68"/>
+      <stop offset="1" stop-color="#a06a5a"/>
+    </linearGradient>
+    <linearGradient id="coldG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#effbfe"/>
+      <stop offset=".45" stop-color="#d9eef4"/>
+      <stop offset="1" stop-color="#b9d6e0"/>
+    </linearGradient>
+    <radialGradient id="lampGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffd88a" stop-opacity=".85"/>
+      <stop offset=".45" stop-color="#ffc766" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#ffc766" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx=".5" cy=".44" r=".78">
+      <stop offset=".55" stop-color="#1c1008" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1c1008" stop-opacity=".42"/>
+    </radialGradient>
+    <pattern id="cork" width="17" height="17" patternUnits="userSpaceOnUse">
+      <rect width="17" height="17" fill="#b98a5e"/>
+      <circle cx="3.5" cy="5" r="1.2" fill="#a97a4f"/>
+      <circle cx="11" cy="12.5" r="1" fill="#c99a6e"/>
+      <circle cx="14" cy="3" r=".8" fill="#9c6d44"/>
+    </pattern>
+  </defs>
+</svg>
+
+<div class="desk">
+  <div class="stage" id="stage" data-page="1">
+
+    <div class="track" id="track">
+
+      <!-- ================= FRIDGE ================= -->
+      <section class="page page-fridge" aria-label="Холодильник">
+        <div class="layer" style="--d:0">
+          <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="390" height="844" fill="#241a14"/>
+            <rect x="4" y="20" width="382" height="804" rx="42" fill="#e7dcc6"/>
+            <rect x="20" y="36" width="350" height="772" rx="30" fill="url(#coldG)"/>
+            <rect x="20" y="36" width="22" height="772" fill="#a9cbd6" opacity=".55"/>
+            <rect x="348" y="36" width="22" height="772" fill="#a9cbd6" opacity=".55"/>
+            <rect x="20" y="36" width="350" height="70" fill="#ffffff" opacity=".28"/>
+
+            <!-- shelves -->
+            <rect x="20" y="252" width="350" height="9" fill="#9dbecb" opacity=".9"/>
+            <rect x="20" y="432" width="350" height="9" fill="#9dbecb" opacity=".9"/>
+            <rect x="20" y="612" width="350" height="9" fill="#9dbecb" opacity=".9"/>
+            <rect x="20" y="770" width="350" height="9" fill="#9dbecb" opacity=".9"/>
+
+            <!-- milk -->
+            <g transform="translate(44 152)">
+              <path d="M0 22 L26 0 L52 22 V96 H0 Z" fill="#fbf7ee"/>
+              <path d="M0 22 L26 0 L52 22 Z" fill="#e9e2d3"/>
+              <rect x="8" y="36" width="36" height="34" rx="3" fill="#9fc4d2"/>
+              <circle cx="17" cy="58" r="2.1" fill="#2f2a26"/>
+              <circle cx="35" cy="58" r="2.1" fill="#2f2a26"/>
+              <path d="M17 66c4-4 14-4 18 0" stroke="#2f2a26" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <path d="M8 80h36" stroke="#d8cdb8" stroke-width="3"/>
+            </g>
+
+            <!-- jar -->
+            <g transform="translate(124 176)">
+              <rect x="0" y="10" width="52" height="68" rx="7" fill="#cfd9a8"/>
+              <rect x="0" y="0" width="52" height="16" rx="5" fill="#7f8f6b"/>
+              <rect x="6" y="24" width="40" height="38" rx="3" fill="#b8c68e"/>
+              <circle cx="16" cy="38" r="5" fill="#7f8f6b" opacity=".55"/>
+              <circle cx="32" cy="50" r="6" fill="#7f8f6b" opacity=".45"/>
+            </g>
+
+            <!-- cheese -->
+            <g transform="translate(194 200)">
+              <path d="M0 46 L14 10 L70 4 L64 46 Z" fill="#e8c25f"/>
+              <path d="M0 46 L14 10 L70 4" fill="none" stroke="#d0a43c" stroke-width="2"/>
+              <circle cx="28" cy="30" r="5" fill="#d0a43c" opacity=".7"/>
+              <circle cx="50" cy="20" r="3.6" fill="#d0a43c" opacity=".7"/>
+            </g>
+
+            <!-- eggs -->
+            <g transform="translate(282 196)">
+              <rect x="0" y="18" width="68" height="34" rx="5" fill="#cfc3a8"/>
+              <ellipse cx="17" cy="18" rx="10" ry="8" fill="#f6ead6"/>
+              <ellipse cx="34" cy="16" rx="10" ry="8" fill="#f1e0c3"/>
+              <ellipse cx="51" cy="18" rx="10" ry="8" fill="#f6ead6"/>
+            </g>
+
+            <!-- pot -->
+            <g transform="translate(44 512)">
+              <rect x="0" y="18" width="92" height="80" rx="12" fill="#c7ccd1"/>
+              <rect x="-5" y="10" width="102" height="16" rx="8" fill="#aeb5bb"/>
+              <ellipse cx="46" cy="18" rx="40" ry="9" fill="#d8dde1"/>
+              <path d="M16 34h60" stroke="#9aa2a8" stroke-width="3" opacity=".6"/>
+            </g>
+
+            <!-- onion -->
+            <g transform="translate(150 546)">
+              <path d="M4 44c-8-16 4-34 20-34s28 18 20 34c-4 8-36 8-40 0z" fill="#d9b48f"/>
+              <path d="M24 10c-3-8 0-14 0-14" stroke="#7f8f6b" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M6 32c10 4 26 4 36 0" stroke="#c49a72" stroke-width="2" fill="none"/>
+            </g>
+
+            <!-- greens -->
+            <g transform="translate(198 330)">
+              <path d="M30 92C22 62 26 34 36 8" stroke="#7f8f6b" stroke-width="4" fill="none"/>
+              <path d="M30 60c-16-2-22-14-22-26 14 0 24 8 24 20" fill="#8a9c72"/>
+              <path d="M33 44c14-4 18-16 16-28-14 2-22 12-20 22" fill="#6f8259"/>
+              <path d="M28 78c-14 0-20-10-20-20 12 0 20 6 21 16" fill="#7f8f6b"/>
+            </g>
+
+            <!-- butter -->
+            <g transform="translate(276 382)">
+              <rect x="0" y="8" width="62" height="40" rx="4" fill="#f2df9a"/>
+              <rect x="0" y="0" width="62" height="12" rx="4" fill="#e5cd7c"/>
+              <rect x="8" y="18" width="26" height="10" rx="2" fill="#d8c06e" opacity=".7"/>
+            </g>
+
+            <!-- chocolate -->
+            <g transform="translate(204 506)">
+              <rect x="0" y="0" width="56" height="94" rx="4" fill="#7a4a2a"/>
+              <rect x="6" y="10" width="44" height="74" rx="2" fill="#8f5a34"/>
+              <path d="M6 36h44M6 58h44M28 10v74" stroke="#6b3f24" stroke-width="2"/>
+            </g>
+
+            <!-- lemon -->
+            <g transform="translate(150 560)">
+              <ellipse cx="20" cy="22" rx="22" ry="17" fill="#e8c25f"/>
+              <path d="M40 18c6 0 8 4 8 6" stroke="#d0a43c" stroke-width="2" fill="none" stroke-linecap="round"/>
+            </g>
+
+            <!-- yogurt -->
+            <g transform="translate(276 534)">
+              <path d="M4 0h46l-5 70H9z" fill="#f4ead6"/>
+              <rect x="4" y="0" width="46" height="10" rx="4" fill="#c05f3c"/>
+              <circle cx="27" cy="36" r="10" fill="#d98b4a" opacity=".65"/>
+            </g>
+
+            <!-- bottles below -->
+            <g transform="translate(44 676)">
+              <rect x="8" y="0" width="20" height="26" rx="6" fill="#9fc4d2"/>
+              <rect x="4" y="24" width="28" height="66" rx="8" fill="#bfe3ef"/>
+              <rect x="52" y="10" width="20" height="16" rx="4" fill="#c05f3c"/>
+              <rect x="48" y="24" width="28" height="66" rx="8" fill="#d98b4a" opacity=".8"/>
+              <rect x="96" y="4" width="18" height="22" rx="5" fill="#e8c98f"/>
+              <rect x="92" y="22" width="26" height="68" rx="8" fill="#e8c98f" opacity=".75"/>
+            </g>
+
+            <!-- light -->
+            <rect x="20" y="36" width="350" height="120" fill="#ffffff" opacity=".22"/>
+            <rect x="20" y="36" width="350" height="772" fill="url(#vignette)" opacity=".35"/>
+          </svg>
+        </div>
+
+        <div class="page-title" style="color:#3c5a63">холодильник</div>
+
+        <div class="fridge-note">
+          сначала доедаем это
+          <span>↓ ↓ ↓</span>
+        </div>
+
+        <div class="expiry" style="left:16%;top:15.5%">сегодня!</div>
+        <div class="expiry" style="left:50.5%;top:37.5%;transform:rotate(3deg)">вчера…</div>
+
+        <button class="back" data-goto="1" aria-label="Назад в комнату">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+
+        <div class="fridge-ui">
+          <span class="eyebrow">из этого выйдет</span>
+          <p class="dish">паста с луком и сыром</p>
+          <p class="tiny">докупить: ничего · 0 ₽ · 15 минут</p>
+          <button class="btn primary" data-open-cat>спросить кота</button>
+        </div>
+      </section>
+
+      <!-- ================= ROOM ================= -->
+      <section class="page page-room" aria-label="Комната">
+        <div class="layer" style="--d:0">
+          <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="390" height="640" fill="url(#wallG)"/>
+            <g opacity=".055" stroke="#3c2a1e" stroke-width="2">
+              <path d="M14 0v640M42 0v640M70 0v640M98 0v640M126 0v640M154 0v640M182 0v640M210 0v640M238 0v640M266 0v640M294 0v640M322 0v640M350 0v640M378 0v640"/>
+            </g>
+
+            <!-- window -->
+            <g>
+              <rect x="28" y="58" width="136" height="172" rx="9" fill="#4a3527"/>
+              <rect x="37" y="67" width="118" height="154" rx="4" fill="url(#skyG)"/>
+              <circle cx="122" cy="98" r="12" fill="#f6e3c8" opacity=".92"/>
+              <circle cx="118" cy="95" r="11" fill="#5b4c68" opacity=".55"/>
+              <path d="M37 186v-34h17v-18h16v52zM70 186v-46h14v-14h15v60zM99 186v-26h21v26zM120 186v-52h19v52z" fill="#2b2632"/>
+              <g fill="#f0c979" opacity=".75">
+                <rect x="43" y="158" width="4" height="5"/><rect x="52" y="170" width="4" height="5"/>
+                <rect x="77" y="150" width="4" height="5"/><rect x="86" y="164" width="4" height="5"/>
+                <rect x="106" y="170" width="4" height="5"/><rect x="128" y="146" width="4" height="5"/>
+                <rect x="134" y="160" width="4" height="5"/>
+              </g>
+              <rect x="93" y="67" width="4" height="154" fill="#4a3527"/>
+              <rect x="37" y="142" width="118" height="4" fill="#4a3527"/>
+              <rect x="28" y="228" width="136" height="7" rx="3" fill="#6b4a33"/>
+            </g>
+
+            <!-- bookshelf -->
+            <g>
+              <rect x="28" y="254" width="140" height="8" rx="3" fill="#6b4a33"/>
+              <rect x="36" y="226" width="11" height="28" rx="1" fill="#c05f3c"/>
+              <rect x="49" y="220" width="9" height="34" rx="1" fill="#7f8f6b"/>
+              <rect x="60" y="230" width="13" height="24" rx="1" fill="#d0a044"/>
+              <rect x="75" y="224" width="9" height="30" rx="1" fill="#8a5f3c"/>
+              <path d="M100 254c0-16 6-26 18-32" stroke="#5f7250" stroke-width="3" fill="none"/>
+              <path d="M112 230c-8-2-12-8-12-16 8 0 13 6 13 14" fill="#7f8f6b"/>
+              <path d="M116 226c8-3 11-9 10-17-8 1-12 7-11 14" fill="#6f8259"/>
+              <path d="M104 254h34l-4 12h-26z" fill="#c05f3c" opacity=".85"/>
+            </g>
+
+            <!-- painting -->
+            <g transform="rotate(-1.5 286 148)">
+              <rect x="248" y="116" width="76" height="62" rx="2" fill="#f1e0c3"/>
+              <rect x="254" y="122" width="64" height="50" fill="#d9c4a5"/>
+              <ellipse cx="286" cy="146" rx="18" ry="9" fill="#7f8f6b"/>
+              <path d="M304 146l10-7v14z" fill="#7f8f6b"/>
+              <circle cx="279" cy="144" r="1.6" fill="#2f2a26"/>
+              <path d="M248 116h76" stroke="#6b4a33" stroke-width="4"/>
+            </g>
+
+            <!-- floor and baseboard -->
+            <rect y="632" width="390" height="10" fill="#6b4a33"/>
+            <rect y="642" width="390" height="202" fill="url(#floorG)"/>
+            <g stroke="#3f2719" stroke-width="2" opacity=".4">
+              <path d="M0 690h390M0 742h390M0 798h390"/>
+              <path d="M110 642v202M246 642v202M320 642v202"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- fridge, partially visible -->
+        <div class="layer" style="--d:.16">
+          <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g>
+              <rect x="-72" y="350" width="140" height="296" rx="16" fill="#e9dcc4"/>
+              <rect x="-64" y="358" width="124" height="136" rx="10" fill="#f1e6d2"/>
+              <rect x="-64" y="504" width="124" height="134" rx="10" fill="#eadcc4"/>
+              <rect x="38" y="390" width="6" height="62" rx="3" fill="#8a6a4d"/>
+              <rect x="38" y="536" width="6" height="62" rx="3" fill="#8a6a4d"/>
+              <circle cx="2" cy="392" r="7" fill="#c05f3c"/>
+              <circle cx="24" cy="408" r="5" fill="#7f8f6b"/>
+              <circle cx="8" cy="426" r="4" fill="#d0a044"/>
+              <rect x="-30" y="446" width="34" height="42" fill="#f6ead6" transform="rotate(-4 -13 467)"/>
+              <path d="M-24 456h22M-24 464h22M-24 472h14" stroke="#b7a58c" stroke-width="2"/>
+              <rect x="46" y="354" width="9" height="288" fill="#bfe3ef" opacity=".3"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- board, partially visible -->
+        <div class="layer" style="--d:.16">
+          <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g>
+              <rect x="316" y="234" width="132" height="272" rx="6" fill="#6b4a33"/>
+              <rect x="322" y="240" width="120" height="260" rx="3" fill="url(#cork)"/>
+              <rect x="332" y="256" width="42" height="30" fill="#f1e0c3" transform="rotate(-4 353 271)"/>
+              <rect x="382" y="296" width="52" height="42" fill="#e8c98f" transform="rotate(6 408 317)"/>
+              <path d="M352 286l30 12 26-4" stroke="#b3402f" stroke-width="2" fill="none" opacity=".8"/>
+              <circle cx="353" cy="258" r="3" fill="#b3402f"/>
+              <circle cx="382" cy="300" r="3" fill="#b3402f"/>
+              <rect x="332" y="352" width="58" height="46" fill="#f6ead6" transform="rotate(-2 361 375)"/>
+              <path d="M340 366h30M340 376h30M340 386h18" stroke="#b7a58c" stroke-width="2"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- furniture -->
+        <div class="layer" style="--d:.3">
+          <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <!-- lamp -->
+            <circle cx="332" cy="352" r="118" fill="url(#lampGlow)" opacity=".55"/>
+            <g>
+              <ellipse cx="332" cy="642" rx="28" ry="8" fill="#3f2b1e" opacity=".45"/>
+              <rect x="328" y="378" width="8" height="262" fill="#5d4330"/>
+              <path d="M298 326h68l-11 56h-46z" fill="#e0b25c"/>
+              <path d="M298 326h68l-6 15h-56z" fill="#c9963f"/>
+              <circle cx="332" cy="384" r="5" fill="#f6e3c8" opacity=".9"/>
+            </g>
+
+            <!-- sofa -->
+            <g>
+              <rect x="88" y="444" width="218" height="112" rx="30" fill="#b9862f"/>
+              <rect x="80" y="506" width="234" height="72" rx="24" fill="#d0a044"/>
+              <rect x="68" y="492" width="42" height="100" rx="20" fill="#c2913a"/>
+              <rect x="284" y="492" width="42" height="100" rx="20" fill="#c2913a"/>
+              <rect x="110" y="464" width="72" height="54" rx="16" fill="#7f8f6b"/>
+              <rect x="196" y="460" width="76" height="58" rx="16" fill="#c05f3c"/>
+              <rect x="118" y="474" width="30" height="8" rx="4" fill="#f6ead6" opacity=".25"/>
+              <rect x="94" y="576" width="10" height="18" fill="#5d4330"/>
+              <rect x="288" y="576" width="10" height="18" fill="#5d4330"/>
+            </g>
+
+            <!-- table -->
+            <g>
+              <rect x="62" y="648" width="140" height="12" rx="6" fill="#8a5f3c"/>
+              <rect x="74" y="660" width="8" height="34" fill="#6b4a33"/>
+              <rect x="182" y="660" width="8" height="34" fill="#6b4a33"/>
+              <rect x="84" y="626" width="22" height="22" rx="4" fill="#f1e0c3"/>
+              <path d="M106 632h8a6 6 0 0 1 0 12h-8" fill="none" stroke="#f1e0c3" stroke-width="4"/>
+              <rect x="138" y="630" width="36" height="18" rx="1" fill="#f6ead6" transform="rotate(-5 156 639)"/>
+              <path d="M144 637h18M144 642h12" stroke="#b7a58c" stroke-width="1.5"/>
+            </g>
+
+            <!-- plant -->
+            <g>
+              <path d="M34 646c-2-26 4-48 18-64" stroke="#5f7250" stroke-width="4" fill="none"/>
+              <path d="M46 606c-10-2-14-10-12-20 9 1 14 8 13 18" fill="#7f8f6b"/>
+              <path d="M42 622c10-4 13-12 11-21-9 2-13 9-12 18" fill="#6f8259"/>
+              <path d="M30 640c-8 0-12-6-12-13 7 0 12 5 12 12" fill="#7f8f6b"/>
+              <path d="M18 642h44l-7 40H25z" fill="#b4593b"/>
+              <path d="M18 648h44" stroke="#8f4030" stroke-width="4"/>
+            </g>
+
+            <!-- rug -->
+            <ellipse cx="196" cy="742" rx="168" ry="46" fill="#b4593b" opacity=".92"/>
+            <ellipse cx="196" cy="742" rx="150" ry="38" fill="none" stroke="#d98b5a" stroke-width="3" opacity=".55"/>
+            <ellipse cx="196" cy="742" rx="118" ry="27" fill="none" stroke="#8f4030" stroke-width="2" opacity=".5"/>
+          </svg>
+        </div>
+
+        <div class="cat-slot room-cat" data-cat aria-hidden="true"></div>
+
+        <!-- foreground: light and dust -->
+        <div class="layer" style="--d:.5">
+          <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <circle cx="330" cy="380" r="130" fill="url(#lampGlow)" opacity=".25"/>
+            <g fill="#f6e3c8">
+              <circle class="dust d1" cx="300" cy="430" r="1.8"/>
+              <circle class="dust d2" cx="318" cy="460" r="1.4"/>
+              <circle class="dust d3" cx="286" cy="486" r="1.2"/>
+              <circle class="dust d4" cx="330" cy="410" r="2"/>
+            </g>
+            <rect width="390" height="844" fill="url(#vignette)"/>
+          </svg>
+        </div>
+
+        <div class="room-head">пятница, 5 декабря</div>
+
+        <div class="budget">
+          <span class="small">на сегодня</span>
+          <b>840 ₽</b>
+          <span class="scribble">доживём</span>
+        </div>
+
+        <button class="hotspot hs-fridge" data-goto="0" aria-label="Открыть холодильник"></button>
+        <button class="hotspot hs-board" data-goto="2" aria-label="Открыть доску расходов"></button>
+        <button class="hotspot hs-cat" data-open-cat aria-label="Спросить кота"></button>
+      </section>
+
+      <!-- ================= BOARD ================= -->
+      <section class="page page-board" aria-label="Доска расходов">
+        <div class="layer" style="--d:0">
+          <svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="390" height="844" fill="#3a2a1e"/>
+            <rect width="390" height="844" fill="url(#vignette)" opacity=".55"/>
+            <rect x="10" y="52" width="370" height="720" rx="8" fill="#6b4a33"/>
+            <rect x="18" y="60" width="354" height="704" rx="4" fill="url(#cork)"/>
+            <rect x="18" y="60" width="354" height="704" fill="#000" opacity=".06"/>
+          </svg>
+        </div>
+
+        <div class="page-title board-title">доска</div>
+
+        <div class="paper receipt">
+          <div class="r-title">ПЯТЁРОЧКА</div>
+          <div class="r-line"><span>молоко</span><span>89</span></div>
+          <div class="r-line"><span>хлеб</span><span>45</span></div>
+          <div class="r-line"><span>сыр</span><span>320</span></div>
+          <div class="r-line"><span>кофе</span><span>410</span></div>
+          <div class="r-line"><span><em>что-то ещё</em></span><span>376</span></div>
+          <div class="r-dash"></div>
+          <div class="r-total"><span>итого</span><span>1 240</span></div>
+          <div class="barcode"></div>
+        </div>
+
+        <div class="paper sticky">
+          <p>кофе</p>
+          <p>6 раз</p>
+          <p class="big">= 1 800 ₽</p>
+          <span class="face">:(</span>
+        </div>
+
+        <div class="paper photo">
+          <div class="cat-slot" data-cat aria-hidden="true"></div>
+          <span>он не при делах</span>
+        </div>
+
+        <div class="paper pie">
+          <svg class="pie-svg" viewBox="0 0 100 100" aria-hidden="true">
+            <path d="M50 50 L50 16 A34 34 0 0 1 50 84 Z" fill="#c05f3c"/>
+            <path d="M50 50 L50 84 A34 34 0 0 1 17.7 39.5 Z" fill="#7f8f6b"/>
+            <path d="M50 50 L17.7 39.5 A34 34 0 0 1 50 16 Z" fill="#d0a044"/>
+            <circle cx="50" cy="50" r="34" fill="none" stroke="#8a6a4d" stroke-width="1.5"/>
+            <text x="68" y="44" font-size="7" fill="#2f2a26">еда</text>
+            <text x="25" y="62" font-size="7" fill="#2f2a26">дом</text>
+            <text x="38" y="24" font-size="7" fill="#2f2a26">гулять</text>
+          </svg>
+        </div>
+
+        <div class="paper note">
+          отложить
+          <b>3 000 ₽</b>
+          <small>на чайник, который сломается</small>
+        </div>
+
+        <div class="paper total">
+          <span class="t-label">итог месяца</span>
+          <b>8 400 ₽</b>
+          <span class="t-quip">сэкономлено. ты не человек, ты мультиварка.</span>
+        </div>
+
+        <svg class="strings" viewBox="0 0 390 844" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M90 93 Q180 140 269 97" stroke="#b3402f" stroke-width="2" fill="none" opacity=".75"/>
+          <path d="M269 97 Q298 210 263 325" stroke="#b3402f" stroke-width="2" fill="none" opacity=".7"/>
+          <path d="M263 325 Q292 404 271 481" stroke="#b3402f" stroke-width="2" fill="none" opacity=".7"/>
+          <path d="M271 481 Q240 560 176 620" stroke="#b3402f" stroke-width="2" fill="none" opacity=".65"/>
+          <circle cx="90" cy="93" r="3.4" fill="#b3402f"/>
+          <circle cx="269" cy="97" r="3.4" fill="#b3402f"/>
+          <circle cx="263" cy="325" r="3.4" fill="#b3402f"/>
+          <circle cx="271" cy="481" r="3.4" fill="#b3402f"/>
+        </svg>
+
+        <button class="back" data-goto="1" aria-label="Назад в комнату">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+      </section>
+
+    </div><!-- /track -->
+
+    <!-- ================= CAT ================= -->
+    <div class="overlay" id="overlay" aria-hidden="true">
+      <div class="scrim" data-close-cat></div>
+
+      <div class="bubble" id="bubble">
+        <div class="bubble-head">
+          <span class="eyebrow">кот говорит</span>
+          <button class="x" data-close-cat aria-label="Закрыть">×</button>
+        </div>
+        <h2 id="plan-title">план на вечер</h2>
+        <ul class="plan-list">
+          <li><span class="k">ужин</span><span class="v" id="p-dinner">—</span></li>
+          <li><span class="k">докупить</span><span class="v" id="p-buy">—</span></li>
+          <li><span class="k">выйти</span><span class="v" id="p-out">—</span></li>
+        </ul>
+        <p class="plan-left" id="p-left">—</p>
+        <div class="plan-actions">
+          <button class="btn" id="nextPlan">ещё вариант</button>
+          <button class="btn primary" id="okPlan">годится</button>
+        </div>
+        <p class="confirm-note">записал. кот доволен.</p>
+      </div>
+
+      <div class="cat-slot overlay-cat" data-cat aria-hidden="true"></div>
+    </div>
+
+    <svg class="grain" aria-hidden="true">
+      <filter id="grainFilter">
+        <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="2" stitchTiles="stitch"/>
+        <feColorMatrix type="saturate" values="0"/>
+      </filter>
+      <rect width="100%" height="100%" filter="url(#grainFilter)"/>
+    </svg>
+
+  </div><!-- /stage -->
+</div>
+
+<div class="proto-note">прототип · тяни влево и вправо · ← →</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- cat ---------- */
+  var CAT = [
+    '<svg viewBox="0 0 200 210" class="cat-svg" aria-hidden="true">',
+      '<g class="cat-tail">',
+        '<path d="M58 170 C26 184 8 164 22 144 C33 129 52 137 46 152 C41 165 54 172 66 164" fill="none" stroke="#c07a45" stroke-width="14" stroke-linecap="round"/>',
+      '</g>',
+      '<g class="cat-breathe">',
+        '<path d="M44 160 C44 118 68 100 100 100 C132 100 156 118 156 160 C156 186 132 198 100 198 C68 198 44 186 44 160 Z" fill="#dc9a63"/>',
+        '<path d="M74 128 C74 116 86 110 100 110 C114 110 126 116 126 128 L126 168 C126 184 114 192 100 192 C86 192 74 184 74 168 Z" fill="#f8ead2"/>',
+        '<path d="M52 150c8 2 12 8 12 16M52 164c8 2 12 8 12 16M148 150c-8 2-12 8-12 16M148 164c-8 2-12 8-12 16" stroke="#c07a45" stroke-width="4" stroke-linecap="round" fill="none" opacity=".8"/>',
+        '<ellipse cx="78" cy="192" rx="17" ry="11" fill="#dc9a63"/>',
+        '<ellipse cx="122" cy="192" rx="17" ry="11" fill="#dc9a63"/>',
+        '<path d="M74 190v4M82 190v4M118 190v4M126 190v4" stroke="#b06a38" stroke-width="1.8" stroke-linecap="round" opacity=".65"/>',
+        '<path d="M61 58 C55 36 61 24 73 22 C83 29 91 41 94 52 Z" fill="#dc9a63"/>',
+        '<path d="M139 58 C145 36 139 24 127 22 C117 29 109 41 106 52 Z" fill="#dc9a63"/>',
+        '<path d="M68 48 C66 36 69 30 74 29 C80 34 84 41 86 48 Z" fill="#e8a99a"/>',
+        '<path d="M132 48 C134 36 131 30 126 29 C120 34 116 41 114 48 Z" fill="#e8a99a"/>',
+        '<ellipse cx="100" cy="80" rx="45" ry="42" fill="#dc9a63"/>',
+        '<path d="M92 42c2-4 2-8 0-11M100 40v-11M108 42c-2-4-2-8 0-11" stroke="#c07a45" stroke-width="3" stroke-linecap="round" fill="none" opacity=".75"/>',
+        '<ellipse cx="83" cy="80" rx="5" ry="6.2" fill="#3a2a20"/>',
+        '<ellipse cx="117" cy="80" rx="5" ry="6.2" fill="#3a2a20"/>',
+        '<circle cx="81.5" cy="78" r="1.4" fill="#fff" opacity=".9"/>',
+        '<circle cx="115.5" cy="78" r="1.4" fill="#fff" opacity=".9"/>',
+        '<path d="M78 76c3-2 7-2 10 0M112 76c3-2 7-2 10 0" stroke="#c07a45" stroke-width="2.4" stroke-linecap="round" fill="none"/>',
+        '<ellipse cx="100" cy="98" rx="19" ry="12" fill="#f8ead2"/>',
+        '<path d="M96 91h8l-4 5z" fill="#d98b8a"/>',
+        '<path d="M100 96v3M100 99c-3 3-7 3-9 0M100 99c3 3 7 3 9 0" stroke="#6b4a33" stroke-width="1.6" stroke-linecap="round" fill="none"/>',
+        '<ellipse cx="72" cy="94" rx="7" ry="3.6" fill="#e8a99a" opacity=".35"/>',
+        '<ellipse cx="128" cy="94" rx="7" ry="3.6" fill="#e8a99a" opacity=".35"/>',
+        '<path d="M68 92q-11-2-17 0M68 98q-11 1-17 4M132 92q11-2 17 0M132 98q11 1 17 4" stroke="#6b4a33" stroke-width="1.3" stroke-linecap="round" fill="none" opacity=".45"/>',
+        '<ellipse class="cat-eyelid" cx="83" cy="80" rx="6.4" ry="7.4" fill="#dc9a63"/>',
+        '<ellipse class="cat-eyelid" cx="117" cy="80" rx="6.4" ry="7.4" fill="#dc9a63"/>',
+      '</g>',
+    '</svg>'
+  ].join('');
+
+  var slots = document.querySelectorAll('[data-cat]');
+  for (var i = 0; i < slots.length; i++) slots[i].innerHTML = CAT;
+
+  /* ---------- navigation ---------- */
+  var stage = document.getElementById('stage');
+  var track = document.getElementById('track');
+  var overlay = document.getElementById('overlay');
+  var bubble = document.getElementById('bubble');
+
+  var page = 1;
+  function setPage(p){
+    page = Math.max(0, Math.min(2, p));
+    track.style.setProperty('--p', page);
+    stage.dataset.page = page;
+  }
+  setPage(1);
+
+  var down = false, startX = 0, startY = 0, dx = 0, moved = false, suppress = false;
+
+  stage.addEventListener('pointerdown', function(e){
+    if (overlay.classList.contains('open')) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    down = true;
+    moved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    dx = 0;
+    track.classList.add('dragging');
+    if (stage.setPointerCapture) {
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+  });
+
+  stage.addEventListener('pointermove', function(e){
+    if (!down) return;
+    dx = e.clientX - startX;
+    var dy = e.clientY - startY;
+    if (Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(dy)) moved = true;
+    if ((page === 0 && dx > 0) || (page === 2 && dx < 0)) dx *= 0.3;
+    stage.style.setProperty('--dx', dx + 'px');
+  });
+
+  function endDrag(){
+    if (!down) return;
+    down = false;
+    track.classList.remove('dragging');
+    var w = stage.clientWidth || 390;
+    var next = page;
+    if (Math.abs(dx) > w * 0.16) next = page + (dx < 0 ? 1 : -1);
+    stage.style.setProperty('--dx', '0px');
+    setPage(next);
+    if (moved) {
+      suppress = true;
+      setTimeout(function(){ suppress = false; }, 60);
+    }
+    dx = 0;
+  }
+
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('pointerleave', function(){ if (down) endDrag(); });
+
+  document.addEventListener('click', function(e){
+    if (suppress) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+  var gotos = document.querySelectorAll('[data-goto]');
+  for (var g = 0; g < gotos.length; g++) {
+    gotos[g].addEventListener('click', function(){
+      setPage(parseInt(this.getAttribute('data-goto'), 10));
+    });
+  }
+
+  /* ---------- cat eyes ---------- */
+  var cats = Array.prototype.slice.call(document.querySelectorAll('.cat-svg'));
+  stage.addEventListener('pointermove', function(e){
+    var r = stage.getBoundingClientRect();
+    var px = (e.clientX - r.left) / r.width;
+    var py = (e.clientY - r.top) / r.height;
+    for (var c = 0; c < cats.length; c++) {
+      var b = cats[c].getBoundingClientRect();
+      if (!b.width) continue;
+      var cx = (b.left + b.width / 2 - r.left) / r.width;
+      var cy = (b.top + b.height * 0.42 - r.top) / r.height;
+      var ex = Math.max(-3, Math.min(3, (px - cx) * 14));
+      var ey = Math.max(-2, Math.min(2, (py - cy) * 12));
+      cats[c].style.setProperty('--ex', ex.toFixed(1) + 'px');
+      cats[c].style.setProperty('--ey', ey.toFixed(1) + 'px');
+    }
+  });
+
+  /* ---------- cat: plans ---------- */
+  var plans = [
+    {
+      dinner: 'паста с остатками',
+      buy: 'ничего',
+      out: 'выставка, 300 ₽',
+      left: 'остаётся 540 ₽',
+      quip: 'кот одобряет'
+    },
+    {
+      dinner: 'омлет и та самая зелень',
+      buy: 'яйца, 120 ₽',
+      out: 'бесплатный концерт в парке',
+      left: 'остаётся 720 ₽',
+      quip: 'почти богач'
+    },
+    {
+      dinner: 'доедаем всё, что грустит',
+      buy: 'ничего',
+      out: 'диван, плед, сериал',
+      left: 'остаётся 840 ₽',
+      quip: 'никакого стыда'
+    }
+  ];
+  var planIndex = 0;
+  var pDinner = document.getElementById('p-dinner');
+  var pBuy = document.getElementById('p-buy');
+  var pOut = document.getElementById('p-out');
+  var pLeft = document.getElementById('p-left');
+
+  function renderPlan(){
+    var plan = plans[planIndex];
+    pDinner.textContent = plan.dinner;
+    pBuy.textContent = plan.buy;
+    pOut.textContent = plan.out;
+    pLeft.textContent = plan.left + ' · ' + plan.quip;
+  }
+  renderPlan();
+
+  function openCat(){
+    bubble.classList.remove('confirmed');
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+  }
+  function closeCat(){
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+
+  var openers = document.querySelectorAll('[data-open-cat]');
+  for (var o = 0; o < openers.length; o++) openers[o].addEventListener('click', openCat);
+
+  var closers = document.querySelectorAll('[data-close-cat]');
+  for (var cl = 0; cl < closers.length; cl++) closers[cl].addEventListener('click', closeCat);
+
+  document.getElementById('nextPlan').addEventListener('click', function(){
+    planIndex = (planIndex + 1) % plans.length;
+    bubble.classList.remove('confirmed');
+    renderPlan();
+  });
+
+  document.getElementById('okPlan').addEventListener('click', function(){
+    bubble.classList.add('confirmed');
+    var title = document.getElementById('plan-title');
+    var old = title.textContent;
+    title.textContent = 'записал';
+    setTimeout(function(){
+      closeCat();
+      setTimeout(function(){
+        bubble.classList.remove('confirmed');
+        title.textContent = old;
+      }, 300);
+    }, 900);
+  });
+
+  /* ---------- keyboard ---------- */
+  window.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') {
+      closeCat();
+      return;
+    }
+    if (overlay.classList.contains('open')) return;
+    if (e.key === 'ArrowLeft') setPage(page - 1);
+    if (e.key === 'ArrowRight') setPage(page + 1);
+  });
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+build/
+node_modules/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+
+# local Open Design secrets
+dev/open-design/docker/.env
+
+# Open Design local install (source checkout)
+dev/open-design/app/
+dev/open-design/.od/
