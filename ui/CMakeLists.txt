@@ -26,7 +26,6 @@ qt_add_qml_module(getby_app
         components/PixelButton.qml
         components/PixelPanel.qml
         components/PixelPin.qml
-        components/StatusBar.qml
         components/ScreenHeader.qml
         components/FoodItem.qml
         components/ExpiryChip.qml

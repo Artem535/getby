@@ -1,0 +1,14 @@
+# TFEngine Code: managed sources only. Patterns here replace the defaults,
+# so keep the standard build/dependency exclusions.
+build/
+node_modules/
+dist/
+target/
+venv/
+env/
+__pycache__/
+third_party/
+docs/
+dev/
+prototype/assets/
+prototype/open-design/index-v1.html

@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Доживём · комнаты</title>
+<style>
+  @font-face { font-family: "Ark Pixel"; src: url("../../ui/fonts/ArkPixel.ttf"); }
+  @font-face { font-family: "Nunito"; src: url("../../ui/fonts/Nunito.ttf"); }
+  @font-face { font-family: "Plex Mono"; src: url("../../ui/fonts/IBMPlexMono-Regular.ttf"); }
+  @font-face { font-family: "Plex Mono"; font-weight: 700; src: url("../../ui/fonts/IBMPlexMono-Bold.ttf"); }
+
+  :root {
+    --bg: #F3E5CC; --ink: #2B2118; --accent: #C65D3B; --paper: #FFF7E6;
+    --muted: #8A735C; --line: #5A4632; --teal: #3E7C78; --cork: #B98A5A;
+    --shadow: #4A3728; --edge: #F0DCBC; --cold: #E3EDEA; --coldEdge: #AFC6C0;
+    --fridgeBody: #FBF8F0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; background: #211811; color: #FFF7E6;
+    font-family: "Nunito", system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 28px 16px 48px;
+  }
+
+  .brand { font-family: "Ark Pixel"; font-size: 22px; letter-spacing: .5px; }
+  .brand span { font-family: "Nunito"; font-size: 12px; color: #C9B49A; margin-left: 16px; }
+  .tabs { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .tab {
+    font-family: "Ark Pixel"; font-size: 12px; padding: 9px 12px; cursor: pointer;
+    background: #372a20; color: var(--edge); border: 2px solid var(--line);
+  }
+  .tab[aria-selected="true"] { background: var(--paper); color: var(--ink); border-color: var(--ink); }
+
+  .stage { margin-top: 20px; }
+  .phone {
+    position: relative; width: 390px; height: 844px; overflow: hidden;
+    border-radius: 38px; background: #000;
+    box-shadow: 0 0 0 10px #120d09, 0 24px 60px rgba(0,0,0,.55);
+    touch-action: pan-y; user-select: none;
+  }
+  .scene {
+    position: absolute; inset: 0; background-size: cover; background-position: center;
+    image-rendering: pixelated;
+  }
+  .scene--room { background-image: url("../../ui/assets/room.png"); }
+  .scene--fridge { background-image: url("../../ui/assets/kitchen.png"); }
+  .scene--board { background-image: url("../../ui/assets/study.png"); }
+  .scene--plan { background-image: url("../../ui/assets/balcony.png"); }
+
+  /* ---------- pixel primitives ---------- */
+  .panel { background: var(--paper); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--shadow); }
+  .btn {
+    font-family: "Ark Pixel"; font-size: 12px; height: 40px; padding: 0 12px;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    background: var(--paper); color: var(--ink); border: 2px solid var(--line);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .btn:active { transform: translate(3px, 3px); box-shadow: none; }
+  .btn--primary { background: var(--ink); color: var(--paper); border-color: var(--accent); box-shadow: 3px 3px 0 var(--accent); }
+  .btn--square { width: 40px; padding: 0; }
+  .chip { font-size: 10px; font-weight: 600; padding: 2px 6px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); display: inline-flex; align-items: center; gap: 4px; }
+  .chip i { width: 6px; height: 6px; background: var(--teal); display: block; }
+  .chip--soon { border-color: var(--accent); } .chip--soon i { background: var(--accent); }
+  .chip--dead { border-color: var(--ink); } .chip--dead i { background: var(--ink); }
+
+  /* ---------- hotspots ---------- */
+  .hotspot { position: absolute; cursor: pointer; background: transparent; padding: 0; border: 2px dashed transparent; border-radius: 2px; }
+  .hotspot:hover { border-color: rgba(43,33,24,.55); background: rgba(255,247,230,.16); }
+  .hotspot__tag {
+    position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%);
+    white-space: nowrap; font-size: 10px; font-weight: 700; color: var(--ink);
+    background: var(--paper); border: 1px solid var(--ink); padding: 1px 6px;
+    opacity: 0; transition: opacity .12s;
+  }
+  .hotspot:hover .hotspot__tag { opacity: 1; }
+  .hotspot--object { border-color: transparent; }
+  .hotspot--object > * { pointer-events: none; }
+  .room-note { position: absolute; inset: 0; padding: 9px 10px; text-align: left; }
+  .tape { position: absolute; top: -8px; left: 50%; transform: translateX(-50%) rotate(-1deg); width: 54px; height: 14px; background: var(--edge); border: 1px solid var(--muted); }
+  .mini-cork { position: absolute; inset: 0; overflow: hidden; background: var(--cork); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--shadow); padding: 10px; display: flex; gap: 6px; align-items: flex-start; }
+  .mini-note { position: relative; flex: 1; background: var(--paper); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--shadow); padding: 9px 4px; text-align: center; }
+  .mini-note b { display: block; font-family: "Plex Mono"; font-size: 11px; white-space: nowrap; color: var(--ink); }
+  .mini-note span { font-size: 9px; font-weight: 700; color: var(--muted); }
+  .mini-note--l { transform: rotate(-3deg); margin-top: 4px; }
+  .mini-note--r { transform: rotate(4deg); }
+  .mini-note--c { transform: rotate(-1deg); margin-top: 10px; }
+
+  /* ---------- quick bar ---------- */
+  .quick { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 8px; display: flex; gap: 8px; }
+  .quick .btn { flex: 1; }
+
+  /* ---------- overlay ---------- */
+  .overlay { position: absolute; inset: 0; z-index: 10; }
+  .overlay[hidden] { display: none; }
+  .overlay__dim { position: absolute; inset: 0; background: rgba(43,33,24,.55); }
+  .overlay__sheet { position: absolute; left: 12px; right: 12px; top: 62px; max-height: calc(100% - 74px); padding: 10px; overflow: auto; }
+  .overlay__sheet--card { bottom: auto; }
+  .ov-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .ov-title { font-family: "Ark Pixel"; font-size: 18px; color: var(--ink); flex: 1; }
+  .kicker { font-size: 10px; font-weight: 800; letter-spacing: .4px; color: var(--muted); flex: 1; }
+  .lead { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.35; }
+  h2 { font-size: 20px; font-weight: 800; color: var(--ink); line-height: 1.2; margin-bottom: 8px; }
+  .inset { border: 2px solid var(--line); background: var(--bg); padding: 9px; margin: 8px 0; }
+  .inset__kicker { font-size: 10px; font-weight: 800; color: var(--muted); }
+  .inset__main { font-size: 15px; font-weight: 800; color: var(--ink); }
+  .inset__sub { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+
+  /* ---------- fridge ---------- */
+  .cabinet { position: relative; background: var(--fridgeBody); border: 2px solid var(--ink); }
+  .chill { position: absolute; inset: 6px; background: var(--cold); border: 2px solid var(--coldEdge); }
+  .shelves { position: relative; padding: 10px 22px 10px 10px; display: flex; flex-direction: column; }
+  .shelf { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .item { display: flex; align-items: center; gap: 8px; height: 68px; }
+  .item img { width: 40px; height: 40px; image-rendering: pixelated; }
+  .item__name { font-size: 14px; font-weight: 800; color: var(--ink); }
+  .plank { height: 10px; background: #FFFDF5; border: 2px solid var(--line); box-shadow: 0 2px 0 var(--coldEdge); margin-bottom: 6px; }
+  .pantry { margin-top: 6px; padding: 6px; font-size: 11px; font-weight: 600; text-align: center; color: var(--ink); }
+  .door { position: absolute; top: 0; right: 0; bottom: 0; width: 18px; background: var(--fridgeBody); border-left: 2px solid var(--ink); }
+  .door::after { content: ""; position: absolute; left: -8px; top: 50%; width: 6px; height: 32px; background: var(--ink); transform: translateY(-50%); }
+
+  /* ---------- board ---------- */
+  .cork { background: var(--cork); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--shadow); padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .note { position: relative; background: var(--paper); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--shadow); padding: 9px 10px; }
+  .note--l { transform: rotate(-.6deg); } .note--r { transform: rotate(.5deg); }
+  .note--l2 { transform: rotate(-.4deg); } .note--r2 { transform: rotate(.4deg); }
+  .pin { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 10px; height: 10px; background: var(--ink); }
+  .pin::after { content: ""; position: absolute; inset: 3px; background: var(--accent); }
+  .note__kicker { font-size: 10px; font-weight: 800; color: var(--muted); }
+  .note__value { font-family: "Plex Mono"; font-size: 21px; font-weight: 700; color: var(--ink); }
+  .note__sub { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .bars { display: flex; align-items: flex-end; gap: 5px; height: 58px; margin-top: 6px; }
+  .bars > div { flex: 1; background: var(--teal); }
+  .bars > div:last-child { background: var(--accent); }
+  .axis { display: flex; gap: 5px; margin-top: 4px; }
+  .axis > span { flex: 1; text-align: center; font-size: 10px; color: var(--muted); }
+  .shop { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+  .shop input { appearance: none; width: 18px; height: 18px; border: 2px solid var(--ink); background: var(--paper); }
+  .shop input:checked { background: var(--teal); }
+  .shop__name { flex: 1; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .shop__price { font-family: "Plex Mono"; font-size: 11px; color: var(--ink); }
+
+  .caption { margin-top: 16px; text-align: center; font-size: 12px; color: #C9B49A; }
+  .caption b { font-family: "Ark Pixel"; font-size: 14px; color: #FFF7E6; }
+</style>
+</head>
+<body>
+  <div class="brand">ДОЖИВЁМ<span>getby · комнаты · свайп влево/вправо</span></div>
+  <nav class="tabs" id="tabs"></nav>
+
+  <div class="stage">
+    <div class="phone" id="phone">
+      <div class="scene" id="scene"></div>
+      <div id="hotspots"></div>
+      <div class="quick panel" id="quick"></div>
+      <div class="overlay" id="overlay" hidden>
+        <div class="overlay__dim" id="dim"></div>
+        <div class="overlay__sheet panel" id="sheet"></div>
+      </div>
+    </div>
+    <p class="caption"><b id="roomName"></b> · <span id="hint"></span></p>
+  </div>
+
+<script>
+  const ICONS = "../../ui/icons/";
+
+  const ITEMS = [
+    ["Молоко", "milk", "soon", "2 дн."], ["Яйца", "egg", "fresh", "5 дн."],
+    ["Сыр", "cheese", "soon", "3 дн."], ["Кабачок", "zucchini", "fresh", "6 дн."],
+    ["Морковь", "carrot", "dead", ""], ["Хлеб", "bread", "fresh", "4 дн."],
+    ["Масло", "butter", "fresh", "10 дн."], ["Йогурт", "yogurt", "soon", "1 дн."],
+    ["Помидоры", "tomato", "fresh", "4 дн."], ["Сметана", "cream", "soon", "2 дн."],
+    ["Кефир", "milk", "fresh", "3 дн."], ["Огурцы", "zucchini", "fresh", "7 дн."]
+  ];
+
+  const ROOMS = {
+    room: {
+      name: "Гостиная",
+      scene: "room",
+      hint: "тапните записку или кота",
+      hotspots: [
+        { x: 16, y: 14, w: 172, h: 90, label: "бюджет", overlay: "board", object: "note" },
+        { x: 200, y: 498, w: 150, h: 92, label: "Барсик", overlay: "plan" }
+      ],
+      quick: [
+        { label: "Холодильник", overlay: "fridge" },
+        { label: "Доска", overlay: "board" },
+        { label: "План", overlay: "plan" }
+      ]
+    },
+    fridge: {
+      name: "Кухня",
+      scene: "fridge",
+      hint: "тапните холодильник или стол",
+      hotspots: [
+        { x: 0, y: 396, w: 76, h: 152, label: "холодильник", overlay: "fridge" },
+        { x: 116, y: 466, w: 110, h: 60, label: "что приготовить?", overlay: "plan" }
+      ],
+      quick: [
+        { label: "Холодильник", overlay: "fridge" },
+        { label: "Что приготовить?", overlay: "plan" }
+      ]
+    },
+    board: {
+      name: "Кабинет",
+      scene: "board",
+      hint: "тапните доску на стене",
+      hotspots: [
+        { x: 150, y: 178, w: 168, h: 132, label: "доска", overlay: "board", object: "cork" },
+        { x: 222, y: 392, w: 40, h: 46, label: "лампа", overlay: "plan" }
+      ],
+      quick: [
+        { label: "Доска", overlay: "board" },
+        { label: "План", overlay: "plan" }
+      ]
+    },
+    plan: {
+      name: "Балкон",
+      scene: "plan",
+      hint: "тапните кота на коврике",
+      hotspots: [
+        { x: 48, y: 520, w: 180, h: 182, label: "Барсик", overlay: "plan" }
+      ],
+      quick: [
+        { label: "План", overlay: "plan" },
+        { label: "В комнату", room: "room" }
+      ]
+    }
+  };
+
+  function chip(state, left) {
+    if (state === "dead") return '<span class="chip chip--dead"><i></i>просрочено</span>';
+    const label = state === "soon" ? "скоро · " + left : "свежее · " + left;
+    return '<span class="chip ' + (state === "soon" ? "chip--soon" : "") + '"><i></i>' + label + "</span>";
+  }
+
+  function itemHtml(it) {
+    return '<div class="item"><img src="' + ICONS + it[1] + '.svg" alt=""><div>' +
+      '<div class="item__name">' + it[0] + "</div>" + chip(it[2], it[3]) + "</div></div>";
+  }
+
+  function fridgeHtml() {
+    let rows = "";
+    for (let i = 0; i < ITEMS.length; i += 2) {
+      rows += '<div class="shelf">' + itemHtml(ITEMS[i]) + (ITEMS[i + 1] ? itemHtml(ITEMS[i + 1]) : "<div></div>") + "</div>" +
+              '<div class="plank"></div>';
+    }
+    return '<div class="ov-head"><div class="ov-title">ХОЛОДИЛЬНИК</div>' +
+      '<button class="btn btn--square" data-close>×</button></div>' +
+      '<div class="cabinet"><div class="chill"></div>' +
+      '<div class="shelves">' + rows +
+      '<div class="pantry panel">в шкафу: паста, рис, чечевица — это тоже еда</div></div>' +
+      '<div class="door"></div></div>';
+  }
+
+  function boardHtml() {
+    const spends = [["Еда", 100, "1 240 ₽"], ["Дом", 62, "760 ₽"], ["Кот", 39, "480 ₽"]];
+    const spendRows = spends.map(r =>
+      '<div class="bar-row" style="display:flex;gap:6px;align-items:center;margin-top:6px">' +
+      '<span style="width:40px;font-size:12px;font-weight:700">' + r[0] + "</span>" +
+      '<span style="flex:1;height:12px"><i style="display:block;height:12px;width:' + r[1] + '%;background:var(--teal)"></i></span>' +
+      '<span style="width:64px;text-align:right;font-family:\'Plex Mono\';font-size:11px">' + r[2] + "</span></div>").join("");
+
+    const shop = [["Молоко", "89 ₽"], ["Яйца", "129 ₽"], ["Сыр", "240 ₽"], ["Хлеб", "45 ₽"], ["Масло", "180 ₽"], ["Йогурт", "69 ₽"]]
+      .map(s => '<label class="shop"><input type="checkbox"><span class="shop__name">' + s[0] + '</span><span class="shop__price">' + s[1] + "</span></label>").join("");
+
+    const bars = [28, 42, 24, 60, 40, 52, 31].map(h => '<div style="height:' + h + 'px"></div>').join("");
+    const axis = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map(d => "<span>" + d + "</span>").join("");
+
+    return '<div class="ov-head"><div class="ov-title">ДОСКА</div>' +
+      '<button class="btn btn--square" data-close>×</button></div>' +
+      '<div class="cork">' +
+        '<div class="row">' +
+          '<div class="note note--l"><i class="pin"></i><div class="note__kicker">СЕГОДНЯ</div>' +
+            '<div class="note__value">640 ₽</div><div class="note__sub">лимит на день</div></div>' +
+          '<div class="note note--r"><i class="pin"></i><div class="note__kicker">ОСТАЛОСЬ</div>' +
+            '<div class="note__value">4 500 ₽</div><div class="note__sub">до зарплаты 7 дней</div></div>' +
+        "</div>" +
+        '<div class="note note--l2"><i class="pin"></i><div class="note__kicker">КУДА УХОДИТ · неделя</div>' + spendRows + "</div>" +
+        '<div class="note note--r2"><i class="pin"></i><div class="note__kicker">ТРАТЫ ЗА НЕДЕЛЮ</div>' +
+          '<div class="bars">' + bars + "</div><div class=\"axis\">" + axis + "</div></div>" +
+        '<div class="note note--l"><i class="pin"></i><div class="note__kicker">В МАГАЗИН · 6 позиций</div>' + shop +
+          '<div class="note__sub" style="margin-top:6px">К покупке — 752 ₽</div></div>' +
+        '<div class="note note--r"><i class="pin"></i><div class="note__kicker">ЦЕЛЬ НЕДЕЛИ</div>' +
+          '<div class="note__sub" style="font-size:14px;font-weight:800;color:var(--ink)">отложить 1 500 ₽ на тёплый плед</div></div>' +
+      "</div>";
+  }
+
+  function planHtml() {
+    return '<div class="clip" style="position:absolute;top:-2px;left:50%;transform:translateX(-50%);width:46px;height:14px;background:var(--edge);border:2px solid var(--ink)"></div>' +
+      '<div class="ov-head"><span class="kicker">БАРСИК ПРЕДЛАГАЕТ</span>' +
+      '<button class="btn btn--square" data-close>×</button></div>' +
+      "<h2>Паста с кабачком и сыром</h2>" +
+      '<p class="lead">Из холодильника: кабачок, сыр и полпачки пасты. Кот проверил.</p>' +
+      '<div class="inset"><div class="inset__kicker">ДОКУПИТЬ</div>' +
+        '<div class="inset__main">молоко 89 ₽ · хлеб 45 ₽</div>' +
+        '<div class="inset__sub">134 ₽ из 640 — влезаем</div></div>' +
+      '<div class="inset"><div class="inset__kicker">ВЕЧЕР</div>' +
+        '<div class="inset__main">настолки с соседями</div>' +
+        '<div class="inset__sub">0 ₽, если не проигрывать</div></div>' +
+      '<button class="btn btn--primary" style="width:100%;margin-top:8px">Готовим</button>' +
+      '<div class="row" style="margin-top:8px"><button class="btn">Другое</button><button class="btn">Лень</button></div>';
+  }
+
+  function objectHtml(kind) {
+    if (kind === "note") {
+      return '<div class="room-note panel"><i class="tape"></i>' +
+        '<div class="note__kicker">ДО ЗАРПЛАТЫ</div>' +
+        '<div class="note__sub" style="font-weight:800;color:var(--ink);font-size:14px">7 дней</div>' +
+        '<div class="note__value">4 500 ₽</div>' +
+        '<div class="note__sub">≈ 640 ₽ в день</div></div>';
+    }
+    if (kind === "cork") {
+      return '<div class="mini-cork">' +
+        '<div class="mini-note mini-note--l"><i class="pin"></i><b>640 ₽</b><span>сегодня</span></div>' +
+        '<div class="mini-note mini-note--r"><i class="pin"></i><b>4 500 ₽</b><span>осталось</span></div>' +
+        '<div class="mini-note mini-note--c"><i class="pin"></i><span>список</span></div></div>';
+    }
+    return "";
+  }
+
+  const OVERLAYS = { fridge: fridgeHtml, board: boardHtml, plan: planHtml };
+  const CARD_OVERLAYS = { plan: true };
+
+  const els = {
+    tabs: document.getElementById("tabs"),
+    scene: document.getElementById("scene"),
+    hotspots: document.getElementById("hotspots"),
+    quick: document.getElementById("quick"),
+    overlay: document.getElementById("overlay"),
+    sheet: document.getElementById("sheet"),
+    dim: document.getElementById("dim"),
+    roomName: document.getElementById("roomName"),
+    hint: document.getElementById("hint"),
+    phone: document.getElementById("phone")
+  };
+
+  let current = "room";
+
+  function renderTabs() {
+    els.tabs.innerHTML = Object.keys(ROOMS).map((key, i) =>
+      '<button class="tab" role="tab" aria-selected="' + (key === current) + '" data-room="' + key + '">' +
+      "0" + (i + 1) + " " + ROOMS[key].name + "</button>").join("");
+  }
+
+  function renderRoom(key) {
+    current = key;
+    const room = ROOMS[key];
+    els.scene.className = "scene scene--" + room.scene;
+    els.hotspots.innerHTML = room.hotspots.map((h, i) =>
+      '<button class="hotspot' + (h.object ? " hotspot--object" : "") + '" data-hotspot="' + i +
+      '" style="left:' + h.x + "px;top:" + h.y + "px;width:" + h.w + "px;height:" + h.h +
+      'px" aria-label="' + h.label + '">' + objectHtml(h.object) +
+      '<span class="hotspot__tag">' + h.label + "</span></button>").join("");
+    els.quick.innerHTML = room.quick.map((q, i) =>
+      '<button class="btn" data-quick="' + i + '">' + q.label + "</button>").join("");
+    els.roomName.textContent = room.name;
+    els.hint.textContent = room.hint || "";
+    renderTabs();
+    closeOverlay();
+  }
+
+  function openOverlay(name) {
+    els.sheet.innerHTML = OVERLAYS[name]();
+    els.sheet.className = "overlay__sheet panel" + (CARD_OVERLAYS[name] ? " overlay__sheet--card" : "");
+    els.overlay.hidden = false;
+  }
+
+  function closeOverlay() { els.overlay.hidden = true; }
+
+  els.tabs.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-room]");
+    if (tab) renderRoom(tab.dataset.room);
+  });
+
+  els.hotspots.addEventListener("click", (e) => {
+    const spot = e.target.closest("[data-hotspot]");
+    if (!spot) return;
+    const target = ROOMS[current].hotspots[Number(spot.dataset.hotspot)];
+    if (target && target.overlay) openOverlay(target.overlay);
+  });
+
+  els.quick.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-quick]");
+    if (!btn) return;
+    const action = ROOMS[current].quick[Number(btn.dataset.quick)];
+    if (action.room) renderRoom(action.room);
+    else if (action.overlay) openOverlay(action.overlay);
+  });
+
+  els.sheet.addEventListener("click", (e) => {
+    if (e.target.closest("[data-close]")) closeOverlay();
+  });
+  els.dim.addEventListener("click", closeOverlay);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeOverlay(); });
+
+  // Swipe mirrors the app protocol: |dx| >= 56 and |dx| > |dy| * 1.4.
+  let swipe = null;
+  els.phone.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button, input, .overlay")) { swipe = null; return; }
+    swipe = { x: e.clientX, y: e.clientY };
+  });
+  window.addEventListener("pointerup", (e) => {
+    if (!swipe) return;
+    const dx = e.clientX - swipe.x;
+    const dy = e.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    const keys = Object.keys(ROOMS);
+    const next = (keys.indexOf(current) + (dx < 0 ? 1 : -1) + keys.length) % keys.length;
+    renderRoom(keys[next]);
+  });
+
+  const params = new URLSearchParams(location.search);
+  renderRoom(ROOMS[params.get("room")] ? params.get("room") : "room");
+  if (params.get("overlay") && OVERLAYS[params.get("overlay")]) openOverlay(params.get("overlay"));
+</script>
+</body>
+</html>

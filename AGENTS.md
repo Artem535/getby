@@ -79,4 +79,5 @@ npx --package @antora/cli@3.1 --package @antora/site-generator@3.1 antora antora
 ## Other
 
 - `dev/open-design/` is optional design-tool scratch (Open Design + OpenCode), not part of the app build. `app/`, `.od/`, and `docker/.env` are ignored. `run.sh` expects a source checkout, Node 24 in `~/.local/node24`, and OpenCode v1 in `~/.local/share/open-design/opencode-v1` (OpenCode v2 removed `--dir`/`--pure`).
+- The workspace is imported into tfe-code (`.tfe-code/`, ObjectBox index). Edit QML/C++ through `tfe-code context`/`apply` rather than rewriting whole files; run `tfe-code sync` after any external edit. `.tfe-codeignore` limits the managed tree; `prototype/` HTML is not a supported language and is edited as a plain file.
 - No formatter or linter is configured. Match the surrounding style instead of introducing a new tool.

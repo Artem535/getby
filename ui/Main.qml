@@ -17,10 +17,43 @@ ApplicationWindow {
 
     property string screen: "room"
 
+    // Room cycle follows the prototype: swipe left goes to the next room,
+    // swipe right to the previous one, and the chain wraps around.
+    readonly property var roomOrder: ["room", "fridge", "board", "plan"]
+
+    function stepRoom(direction) {
+        const index = roomOrder.indexOf(screen)
+        const next = (index + direction + roomOrder.length) % roomOrder.length
+        screen = roomOrder[next]
+    }
+
     FontLoader { id: displayFont; source: "qrc:/qt/qml/GetBy/fonts/ArkPixel.ttf" }
     FontLoader { id: bodyFont; source: "qrc:/qt/qml/GetBy/fonts/Nunito.ttf" }
     FontLoader { id: monoFont; source: "qrc:/qt/qml/GetBy/fonts/IBMPlexMono-Regular.ttf" }
     FontLoader { id: monoBoldFont; source: "qrc:/qt/qml/GetBy/fonts/IBMPlexMono-Bold.ttf" }
+
+    // Swipe layer sits under the screens, so buttons and lists keep priority
+    // while any empty spot still switches rooms.
+    MouseArea {
+        anchors.fill: parent
+        z: 0
+
+        property real startX: 0
+        property real startY: 0
+
+        onPressed: (mouse) => {
+            startX = mouse.x
+            startY = mouse.y
+        }
+
+        onReleased: (mouse) => {
+            const dx = mouse.x - startX
+            const dy = mouse.y - startY
+            if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4)
+                return
+            app.stepRoom(dx < 0 ? 1 : -1)
+        }
+    }
 
     RoomScreen {
         anchors.fill: parent
@@ -70,25 +103,5 @@ ApplicationWindow {
 
         Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-    }
-
-    StatusBar {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        z: 20
-    }
-
-    Rectangle {
-        width: 14
-        height: 14
-        radius: 7
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: 14
-        color: Theme.ink
-        border.color: Theme.border
-        border.width: 3
-        z: 21
     }
 }

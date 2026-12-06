@@ -11,3 +11,6 @@ dev/open-design/docker/.env
 # Open Design local install (source checkout)
 dev/open-design/app/
 dev/open-design/.od/
+
+# TFEngine Code generated index
+.tfe-code/

@@ -17,7 +17,7 @@ Item {
 
     PaperNote {
         x: 16
-        y: 54
+        y: 14
         width: 172
         kicker: "до зарплаты"
         title: "7 дней"

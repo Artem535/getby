@@ -30,7 +30,7 @@ Item {
     PixelPanel {
         id: card
         x: 12
-        y: root.active ? 46 : 78
+        y: root.active ? 12 : 44
         width: parent.width - 24
         height: cardColumn.height + 28
         depth: 4

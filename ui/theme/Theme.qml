@@ -33,6 +33,6 @@ QtObject {
 
     readonly property int frameWidth: 390
     readonly property int frameHeight: 844
-    readonly property int safeTop: 46
-    readonly property int safeBottom: 22
+    readonly property int safeTop: 12
+    readonly property int safeBottom: 12
 }
