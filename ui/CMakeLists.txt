@@ -26,9 +26,14 @@ qt_add_qml_module(getby_app
         components/PixelButton.qml
         components/PixelPanel.qml
         components/PixelPin.qml
-        components/ScreenHeader.qml
+        components/Hotspot.qml
+        components/QuickBar.qml
+        components/SheetHeader.qml
         components/FoodItem.qml
         components/ExpiryChip.qml
+        overlays/FridgeOverlay.qml
+        overlays/BoardOverlay.qml
+        overlays/PlanOverlay.qml
         screens/RoomScreen.qml
         screens/FridgeScreen.qml
         screens/BoardScreen.qml

@@ -1,10 +1,12 @@
 import QtQuick
 import GetBy
 
+// Living room scene: taped note and the cat are the tappable objects.
 Item {
     id: root
 
     signal navigate(string target)
+    signal openOverlay(string name)
 
     Image {
         anchors.fill: parent
@@ -25,36 +27,26 @@ Item {
         limit: "≈ 640 ₽ в день"
     }
 
-    Row {
-        width: 238
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 14
-        spacing: 8
-
-        PixelButton {
-            width: 116
-            text: "← холодильник"
-            onClicked: root.navigate("fridge")
-        }
-
-        PixelButton {
-            width: 114
-            text: "доска →"
-            onClicked: root.navigate("board")
-        }
+    Hotspot {
+        x: 16
+        y: 14
+        width: 172
+        height: 90
+        label: "бюджет"
+        onTapped: root.openOverlay("board")
     }
 
     Item {
         id: catHotspot
         x: 200
-        y: 500
+        y: 498
         width: 150
-        height: 90
+        height: 92
 
-        MouseArea {
+        Hotspot {
             anchors.fill: parent
-            onClicked: root.navigate("plan")
+            label: "Барсик"
+            onTapped: root.openOverlay("plan")
         }
 
         Text {
@@ -107,5 +99,20 @@ Item {
                 NumberAnimation { from: -34; to: -28; duration: 1600; easing.type: Easing.InOutSine }
             }
         }
+    }
+
+    QuickBar {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
+        anchors.bottomMargin: 12
+        actions: [
+            { label: "Холодильник", action: "fridge" },
+            { label: "Доска", action: "board" },
+            { label: "План", action: "plan" }
+        ]
+        onTriggered: (action) => root.openOverlay(action)
     }
 }

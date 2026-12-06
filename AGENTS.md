@@ -27,6 +27,7 @@ ctest --test-dir build/cmake --output-on-failure
 ./build/cmake/libs/domain/tests/getby_domain_tests --test-case="Money:*"
 
 # run the Qt Quick app / capture one frame headlessly
+# GETBY_SCREEN=room|fridge|board|plan, GETBY_OVERLAY=fridge|board|plan
 ./build/cmake/ui/getby_app
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
   GETBY_SCREENSHOT=/tmp/getby-room.png ./build/cmake/ui/getby_app
@@ -54,7 +55,8 @@ QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
 - Display font is Ark Pixel 12px (subset) at 12/24/36px. Never reintroduce Pixelify Sans: it lacks Cyrillic `О`/`П`, so Qt/browser fall back and the heading looks broken.
 - Buttons use `PixelButton`: default height 40, hard 3px shadow, pressed offset and primary variant. Room nav buttons are 116/114 wide.
 - Surfaces use `PixelPanel`: solid face, 2px ink border, opaque 3px offset shadow, zero radius. No rounded corners or blurred shadows anywhere; `Theme.radius` is 0 on purpose.
-- Screen titles live in `ScreenHeader`, a paper bar with square arrow buttons. Never draw title text straight onto room artwork.
+- A room is a scene, not a full-screen panel: a full-bleed background plus `Hotspot` objects and a bottom `QuickBar`. Detail tools live in `ui/overlays/` and open over the scene; never make a room screen a panel again.
+- Swipe between rooms uses the prototype protocol: `|dx| >= 56` and `|dx| > |dy| * 1.4`, then step the room cycle in `Main.qml`.
 
 ## Product constraints
 

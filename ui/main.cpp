@@ -26,6 +26,10 @@ int main(int argc, char *argv[]) {
         engine.rootObjects().constFirst()->setProperty("screen", qEnvironmentVariable("GETBY_SCREEN"));
     }
 
+    if (qEnvironmentVariableIsSet("GETBY_OVERLAY")) {
+        engine.rootObjects().constFirst()->setProperty("overlay", qEnvironmentVariable("GETBY_OVERLAY"));
+    }
+
     if (qEnvironmentVariableIsSet("GETBY_SCREENSHOT")) {
         const QString path = qEnvironmentVariable("GETBY_SCREENSHOT");
         QTimer::singleShot(900, &app, [&app, &engine, path] {
