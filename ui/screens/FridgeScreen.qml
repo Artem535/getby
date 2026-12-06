@@ -245,7 +245,7 @@ Item {
         PixelPanel {
             anchors.centerIn: parent
             width: parent.width - 48
-            height: 216
+            height: 152
             depth: 4
 
             MouseArea {
@@ -332,7 +332,7 @@ Item {
         PixelPanel {
             anchors.centerIn: parent
             width: parent.width - 48
-            height: 246
+            height: 196
             depth: 4
 
             MouseArea {
